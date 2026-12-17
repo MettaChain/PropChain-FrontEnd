@@ -1,253 +1,116 @@
-# Transaction Lifecycle Architecture
+# Transaction Lifecycle
 
-This document provides a diagrammatic summary of the transaction lifecycle from sign through confirmation.
+This guide documents the transaction flow currently implemented in the frontend.
+It distinguishes the wallet/signing path from the local transaction-store states;
+the store is not itself a blockchain indexer or confirmation service.
 
-## Overview
+## High-level flow
 
-The PropChain transaction lifecycle involves multiple components working together to securely sign, submit, and confirm blockchain transactions.
+1. **User initiates an action.** A feature supplies transaction details to
+   `useTransaction` (type, destination, value/data, and optional property metadata).
+2. **Wallet availability is checked.** `useTransaction` reads the connected
+   address and chain ID from `useWalletStore`. If no wallet address is present,
+   it reports “Wallet not connected” and does not enqueue the transaction.
+3. **Optional secure signing.** When `useSecureSigning` and a signer are supplied,
+   the hook validates the transaction parameters, requests an EIP-712 signature
+   through `useSecureTransaction`, and verifies that signature before broadcast.
+   The secure path records an audit entry and a temporary pending record.
+4. **Broadcast.** The secure path sends the transaction through the supplied
+   `JsonRpcSigner` using `signer.sendTransaction`. The returned transaction hash
+   is used for the queued transaction.
+5. **Receipt wait.** The secure broadcast path awaits `txResponse.wait()`. A
+   successful receipt is reported as confirmed; a reverted receipt is reported
+   as failed. Errors are logged and shown as user-facing toast messages.
+6. **Local queue.** `useTransaction` adds the transaction and metadata to the
+   Zustand transaction store for the UI to display.
 
-## Transaction Flow
+The normal (non-secure) path adds the supplied transaction to the local queue;
+it does not broadcast it by itself. A feature that uses this path must perform
+its own blockchain submission and provide the resulting hash.
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           TRANSACTION LIFECYCLE                                  │
-└─────────────────────────────────────────────────────────────────────────────────┘
+## Status model
 
-User Action                    Backend Processing                 Blockchain
-─────────────                  ──────────────────                 ──────────
+The transaction store defines these statuses:
 
-┌──────────────┐
-│  1. User     │
-│  Initiates   │
-│  Transaction │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  2. Validate │
-│  Input &     │
-│  Permissions │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  3. EIP-712  │
-│  Sign Typed  │
-│  Data        │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  4. Sign     │
-│  Transaction │
-│  with Wallet │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  5. Submit   │
-│  to Network  │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  6. Monitor  │
-│  Transaction │
-│  Status      │
-└──────┬───────┘
-       │
-       ▼
-┌──────────────┐
-│  7. Confirm  │
-│  & Update    │
-│  State       │
-└──────────────┘
-```
+| Status | Meaning in the frontend |
+| --- | --- |
+| `pending` | Newly added to the local queue; not yet marked complete. |
+| `processing` | In progress; included in the store's pending-work collection. |
+| `confirmed` | Marked successful by the transaction/receipt or API mapping. |
+| `failed` | Marked unsuccessful, for example after a reverted receipt. |
+| `cancelled` | API/domain status for a cancelled transaction. |
 
-## Detailed Component Flow
+`pendingTransactions` contains `pending` and `processing` records.
+`recentTransactions` contains the most recent `confirmed` and `failed`
+records. The API mapper translates `completed` to `confirmed` and preserves
+`pending`, `processing`, `failed`, and `cancelled`.
 
-### 1. User Initiates Transaction
+**Important implementation boundary:** the Zustand store provides actions to add
+and update records, but it does not poll RPC endpoints or independently advance
+confirmations. The current `useTransaction` hook also shows retry/cancel
+placeholders rather than implementing replacement transactions or on-chain
+cancellation. Do not describe those as automatic capabilities.
 
-**Components:**
-- `src/components/TransactionButton.tsx`
-- `src/hooks/useTransaction.ts`
+## Secure signing sequence
 
-**Flow:**
-```
-User Click → Validate Inputs → Check Wallet Connection → Proceed to Signing
+```text
+Feature action
+  -> useTransaction.addTransactionToQueue(...)
+  -> wallet address check
+  -> validateTransaction(...)
+  -> useSecureTransaction.signAndVerifyTransaction(...)
+       -> validate parameters
+       -> build EIP-712 typed transaction data
+       -> request signature from signer
+       -> verify signature
+       -> add audit entry / temporary pending record
+  -> useSecureTransaction.broadcastTransaction(...)
+       -> verify signature again
+       -> signer.sendTransaction(...)
+       -> transaction hash
+       -> wait for receipt
+       -> report confirmed or failed
+  -> add transaction metadata to Zustand store
 ```
 
-### 2. Validate Input & Permissions
+The exact secure path is conditional: callers must pass
+`useSecureSigning: true`, a signer, destination, and value. Otherwise the hook
+uses the normal queue-only path.
 
-**Components:**
-- `src/utils/validation.ts`
-- `src/utils/security/permissions.ts`
+## UI and data ownership
 
-**Checks:**
-- Sufficient token balance
-- Correct network selected
-- Required permissions granted
-- Input validation (amounts, addresses)
+- `src/hooks/useTransaction.ts` coordinates queueing and the optional secure path.
+- `src/hooks/useSecureTransaction.ts` validates, signs, verifies, broadcasts,
+  waits for a receipt, and writes to the audit trail.
+- `src/store/transactionStore.ts` owns local transaction records and derived
+  pending/recent collections.
+- `src/lib/transactionService.ts` fetches `/api/transactions` for a wallet and
+  maps API records into the frontend transaction type.
+- `src/components/TransactionDetailsModal.tsx` presents transaction details
+  and status information.
 
-### 3. EIP-712 Sign Typed Data
+The API-backed history and locally queued records are separate inputs; do not
+assume that adding a local record persists it to the backend.
 
-**Components:**
-- `src/utils/eip712/eip712Signing.ts`
-- `src/utils/eip712/types.ts`
+## Troubleshooting
 
-**Flow:**
-```
-Construct EIP-712 Domain → Create Typed Data → Prepare for Signing
-```
+| Symptom | Check |
+| --- | --- |
+| “Wallet not connected” | Connect a wallet and verify `useWalletStore` has an address. |
+| Validation fails | Check destination, amount/value, gas parameters, and validation warnings. |
+| User rejects signing | Re-open the wallet prompt and explicitly approve the request. |
+| Broadcast fails | Check signer connectivity, selected chain, RPC availability, and wallet error. |
+| Receipt is reverted | Treat the transaction as failed; inspect the receipt and contract revert reason. |
+| History is empty | Check the `/api/transactions` response and wallet address; local queue entries are not API records. |
 
-**Key Functions:**
-```typescript
-// src/utils/eip712/eip712Signing.ts
-export async function signTypedData(params: SignParams): Promise<string>
-export function constructDomain(chainId: number): EIP712Domain
-export function createTypedData(message: TransactionMessage): TypedData
-```
+## Validation commands
 
-### 4. Sign Transaction with Wallet
-
-**Components:**
-- `src/hooks/useSecureTransaction.ts`
-- `src/utils/walletConnectors/`
-
-**Flow:**
-```
-Request Signature → Wallet Popup → User Approves → Signature Returned
+```bash
+npm run typecheck
+npm run test:ci
+npm run build
 ```
 
-**Security Features:**
-- Transaction simulation before signing
-- Gas estimation
-- Nonce management
-- Replay protection
-
-### 5. Submit to Network
-
-**Components:**
-- `src/lib/transactionService.ts`
-- `src/lib/blockchainSecurity.ts`
-
-**Flow:**
-```
-Serialize Transaction → Send to RPC Node → Get Transaction Hash → Return to Client
-```
-
-**Error Handling:**
-- Network congestion detection
-- Gas price optimization
-- Retry logic for transient failures
-
-### 6. Monitor Transaction Status
-
-**Components:**
-- `src/lib/transactionMonitor.ts`
-- `src/store/transactionStore.ts`
-
-**Flow:**
-```
-Poll Transaction Receipt → Check Block Confirmations → Update Status
-```
-
-**States:**
-- `pending` - Transaction submitted, not yet confirmed
-- `confirming` - Transaction in mempool, waiting for blocks
-- `confirmed` - Transaction included in block
-- `failed` - Transaction reverted or dropped
-
-### 7. Confirm & Update State
-
-**Components:**
-- `src/store/transactionStore.ts`
-- `src/hooks/useTransactionHistory.ts`
-
-**Actions:**
-- Update transaction status in store
-- Refresh token balances
-- Show success/error notification
-- Update UI state
-
-## Security Layers
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      SECURITY LAYERS                             │
-├─────────────────────────────────────────────────────────────────┤
-│  Layer 1: Input Validation                                      │
-│  - Amount validation                                            │
-│  - Address format validation                                    │
-│  - Permission checks                                            │
-├─────────────────────────────────────────────────────────────────┤
-│  Layer 2: EIP-712 Typed Data                                    │
-│  - Structured data signing                                      │
-│  - Domain separation                                            │
-│  - Replay protection                                            │
-├─────────────────────────────────────────────────────────────────┤
-│  Layer 3: Wallet Security                                       │
-│  - Secure enclave signing                                       │
-│  - User confirmation                                            │
-│  - Transaction simulation                                       │
-├─────────────────────────────────────────────────────────────────┤
-│  Layer 4: Network Security                                      │
-│  - RPC endpoint validation                                      │
-│  - Chain ID verification                                        │
-│  - Nonce management                                             │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-## Error Recovery
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      ERROR RECOVERY                              │
-├─────────────────────────────────────────────────────────────────┤
-│  Error Type              │  Recovery Action                     │
-├──────────────────────────┼──────────────────────────────────────┤
-│  Insufficient Gas        │  Re-estimate and retry               │
-│  Nonce Too Low           │  Refresh nonce and retry             │
-│  Network Congestion      │  Increase gas price                  │
-│  Transaction Reverted    │  Show error, allow retry             │
-│  Wallet Disconnected     │  Prompt reconnection                 │
-│  Chain Mismatch          │  Prompt network switch               │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-## State Management
-
-```typescript
-// Transaction State Interface
-interface TransactionState {
-  id: string;
-  hash: string;
-  from: string;
-  to: string;
-  value: string;
-  chainId: number;
-  status: 'pending' | 'confirming' | 'confirmed' | 'failed';
-  confirmations: number;
-  blockNumber?: number;
-  timestamp: number;
-  error?: string;
-}
-```
-
-## Testing Strategy
-
-1. **Unit Tests**: Individual component testing
-2. **Integration Tests**: End-to-end transaction flow
-3. **E2E Tests**: Full user journey with wallet simulation
-4. **Security Tests**: Signature verification, replay attacks
-
-## Key Files
-
-| File | Purpose |
-|------|---------|
-| `src/utils/eip712/eip712Signing.ts` | EIP-712 typed data signing |
-| `src/hooks/useSecureTransaction.ts` | Secure transaction hook |
-| `src/lib/transactionService.ts` | Transaction submission |
-| `src/lib/blockchainSecurity.ts` | Security validations |
-| `src/lib/transactionMonitor.ts` | Status monitoring |
-| `src/store/transactionStore.ts` | State management |
+Relevant tests include
+`src/store/__tests__/transactionStore.test.ts` and the transaction-related
+Jest tests under `src/hooks` and `src/lib`.
