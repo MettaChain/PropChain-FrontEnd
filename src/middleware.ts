@@ -196,6 +196,11 @@ export async function middleware(request: NextRequest) {
     return adminAuthRedirect;
   }
 
+  const authRedirect = await checkAuth(request);
+  if (authRedirect) {
+    return authRedirect;
+  }
+
   // Initialize Redis cache system on first request
   if (!redisInitialized && process.env.NODE_ENV !== 'development') {
     try {

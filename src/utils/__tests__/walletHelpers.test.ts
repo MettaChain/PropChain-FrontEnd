@@ -1,5 +1,31 @@
 
-import { assertValidAddress, fetchWalletBalance } from '@/utils/walletHelpers';
+import {
+  assertValidAddress,
+  disconnectWallet,
+  fetchWalletBalance,
+  formatAddress,
+  formatBalanceForDisplay,
+  updateWalletBalance,
+} from '@/utils/walletHelpers';
+
+jest.mock('@/lib/viem-client', () => ({
+  publicClient: {
+    getBalance: jest.fn(),
+  },
+}));
+
+jest.mock('@/store/walletStore', () => ({
+  useWalletStore: {
+    getState: jest.fn(),
+  },
+}));
+
+const { publicClient } = jest.requireMock('@/lib/viem-client') as {
+  publicClient: { getBalance: jest.Mock };
+};
+const { useWalletStore } = jest.requireMock('@/store/walletStore') as {
+  useWalletStore: { getState: jest.Mock };
+};
 
 describe('assertValidAddress', () => {
   // EIP-55 valid checksummed addresses
@@ -97,5 +123,101 @@ describe('fetchWalletBalance', () => {
     await expect(fetchWalletBalance(tampered)).rejects.toThrow(
       'Invalid wallet address checksum'
     );
+  });
+});
+
+describe('formatAddress', () => {
+  it('truncates a full Ethereum address with an ellipsis', () => {
+    expect(
+      formatAddress('0x1234567890abcdef1234567890abcdef12345678')
+    ).toBe('0x1234...5678');
+  });
+
+  it('preserves checksum casing in the kept prefix and suffix', () => {
+    expect(
+      formatAddress('0xAbCdEf0123456789AbCdEf0123456789AbCdEf01')
+    ).toBe('0xAbCd...Ef01');
+  });
+
+  it('returns short and empty inputs unchanged', () => {
+    expect(formatAddress('')).toBe('');
+    expect(formatAddress('0x123')).toBe('0x123');
+    expect(formatAddress('0x1234567')).toBe('0x1234567');
+  });
+
+  it('truncates inputs just above the short-address boundary', () => {
+    expect(formatAddress('0x123456789')).toBe('0x1234...6789');
+  });
+});
+
+describe('formatBalanceForDisplay', () => {
+  it('formats balances with the default three decimals', () => {
+    expect(formatBalanceForDisplay('1.2345678')).toBe('1.235');
+    expect(formatBalanceForDisplay(1.9999, 2)).toBe('2.00');
+  });
+
+  it('handles zero, bigint, and custom decimals', () => {
+    expect(formatBalanceForDisplay(0)).toBe('0.000');
+    expect(formatBalanceForDisplay('0', 4)).toBe('0.0000');
+    expect(formatBalanceForDisplay(BigInt('1000000000000000000'), 0)).toBe(
+      '1000000000000000000'
+    );
+  });
+
+  it('handles missing and non-numeric balances', () => {
+    expect(formatBalanceForDisplay(null)).toBe('0.000');
+    expect(formatBalanceForDisplay(undefined)).toBe('0.000');
+    expect(formatBalanceForDisplay('not-a-number')).toBe('0.000');
+    expect(formatBalanceForDisplay(Infinity)).toBe('0.000');
+    expect(formatBalanceForDisplay('not-a-number', 2)).toBe('0.00');
+  });
+});
+
+describe('disconnectWallet', () => {
+  it('marks the wallet as disconnected in the store', () => {
+    const setDisconnected = jest.fn();
+    useWalletStore.getState.mockReturnValue({ setDisconnected });
+
+    disconnectWallet();
+
+    expect(setDisconnected).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('updateWalletBalance', () => {
+  const validAddress = '0x742D35cC6634C0532925a3B8d4c9dB96c4b4dB45';
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('formats the fetched wei balance and passes it to setBalance', async () => {
+    publicClient.getBalance.mockResolvedValue(BigInt('1000000000000000000'));
+    const setBalance = jest.fn();
+
+    await updateWalletBalance({} as never, validAddress, setBalance);
+
+    expect(publicClient.getBalance).toHaveBeenCalledWith({
+      address: validAddress,
+    });
+    expect(setBalance).toHaveBeenCalledWith('1');
+  });
+
+  it('falls back to 0.000 when the balance cannot be fetched', async () => {
+    publicClient.getBalance.mockRejectedValue(new Error('RPC failure'));
+    const setBalance = jest.fn();
+
+    await updateWalletBalance({} as never, validAddress, setBalance);
+
+    expect(setBalance).toHaveBeenCalledWith('0.000');
+  });
+
+  it('falls back to 0.000 for an invalid address', async () => {
+    const setBalance = jest.fn();
+
+    await updateWalletBalance({} as never, 'not-an-address', setBalance);
+
+    expect(publicClient.getBalance).not.toHaveBeenCalled();
+    expect(setBalance).toHaveBeenCalledWith('0.000');
   });
 });

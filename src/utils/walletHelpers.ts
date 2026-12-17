@@ -65,7 +65,7 @@ export async function fetchWalletBalance(address: string): Promise<bigint> {
  * Formats a wallet address for display: 0x1234...5678
  */
 export function formatAddress(address: string): string {
-  if (!address) return "";
+  if (!address || address.length < 10) return address;
   return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
 }
 
@@ -73,11 +73,12 @@ export function formatAddress(address: string): string {
  * Formats a balance string/number/bigint for display.
  */
 export function formatBalanceForDisplay(
-  balance: string | number | bigint,
+  balance: string | number | bigint | null | undefined,
   decimals: number = 3,
 ): string {
   if (balance === undefined || balance === null) return "0.000";
   const num = Number(balance);
+  if (!Number.isFinite(num)) return (0).toFixed(decimals);
   return num.toFixed(decimals);
 }
 

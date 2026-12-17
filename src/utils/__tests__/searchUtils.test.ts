@@ -139,6 +139,46 @@ describe('searchUtils', () => {
       expect(result.filters.priceRange).toEqual([100000, 10000000]);
       expect(result.filters.roiMax).toBe(15);
     });
+
+    it('should drop unknown property types, blockchains, and sort options', () => {
+      const params = new URLSearchParams({
+        types: 'residential, spaceship , COMMERCIAL',
+        chains: 'ethereum,not-a-chain,polygon',
+        sort: 'invalid-sort',
+      });
+
+      const result = urlParamsToFilters(params);
+
+      expect(result.filters.propertyTypes).toEqual([
+        'residential',
+        'commercial',
+      ]);
+      expect(result.filters.blockchains).toEqual(['ethereum', 'polygon']);
+      expect(result.sortBy).toBe('newest');
+    });
+
+    it('should round-trip encoded filters and sort options', () => {
+      const filters: SearchFilters = {
+        query: 'city view',
+        priceRange: [250000, 750000],
+        propertyTypes: ['residential'],
+        blockchains: ['ethereum'],
+        roiMin: 4,
+        roiMax: 20,
+        location: 'Lisbon',
+        bedrooms: [2],
+        bathrooms: [1, 2],
+        squareFeetRange: [900, 2500],
+        status: ['active'],
+      };
+
+      const params = filtersToUrlParams(filters, 'roi-desc');
+      const parsed = urlParamsToFilters(new URLSearchParams(params));
+
+      const { status: _status, ...roundTrippedFields } = filters;
+      expect(parsed.filters).toEqual(roundTrippedFields);
+      expect(parsed.sortBy).toBe('roi-desc');
+    });
   });
 
   describe('formatPrice', () => {
@@ -155,6 +195,12 @@ describe('searchUtils', () => {
     it('should handle decimal prices', () => {
       expect(formatPrice(100000.50)).toBe('$100,001');
     });
+
+    it('should format prices with an explicit locale', () => {
+      const result = formatPrice(1500, 'EUR', 'de-DE');
+      expect(result).toContain('1.500');
+      expect(result).toContain('€');
+    });
   });
 
   describe('formatNumber', () => {
@@ -167,6 +213,11 @@ describe('searchUtils', () => {
     it('should handle small numbers', () => {
       expect(formatNumber(0)).toBe('0');
       expect(formatNumber(999)).toBe('999');
+    });
+
+    it('should honor explicit locale separators', () => {
+      expect(formatNumber(1234567, 'en-US')).toBe('1,234,567');
+      expect(formatNumber(1234567, 'de-DE')).toBe('1.234.567');
     });
   });
 
@@ -194,6 +245,11 @@ describe('searchUtils', () => {
       const dateString = '2024-12-31';
       const result = formatDate(dateString);
       expect(result).toMatch(/Dec 31, 2024/);
+    });
+
+    it('should format dates with an explicit locale', () => {
+      const result = formatDate('2024-01-15T12:00:00Z', 'en-US');
+      expect(result).toMatch(/Jan 15, 2024/);
     });
   });
 
@@ -242,6 +298,16 @@ describe('searchUtils', () => {
       const text = 'Exact length';
       expect(truncateText(text, 12)).toBe('Exact length');
     });
+
+    it('should trim trailing whitespace before adding the ellipsis', () => {
+      expect(truncateText('Hello   world', 8)).toBe('Hello...');
+      expect(truncateText('ab cd ef', 6)).toBe('ab...');
+    });
+
+    it('should keep the cut text when the limit is three or less', () => {
+      expect(truncateText('abcdef', 3)).toBe('abc...');
+      expect(truncateText('abcdef', 2)).toBe('ab...');
+    });
   });
 
   describe('getBlockchainColor', () => {
@@ -279,6 +345,8 @@ describe('searchUtils', () => {
       expect(isValidSearchQuery('')).toBe(false);
       expect(isValidSearchQuery('  ')).toBe(false);
       expect(isValidSearchQuery('  test  ')).toBe(true);
+      expect(isValidSearchQuery('  a  ')).toBe(false);
+      expect(isValidSearchQuery('ab')).toBe(true);
     });
   });
 

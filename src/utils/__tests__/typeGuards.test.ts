@@ -41,6 +41,17 @@ describe('typeGuards', () => {
       expect(hasStringField(null as any, 'key')).toBe(false);
       expect(hasStringField(undefined as any, 'key')).toBe(false);
     });
+
+    it('should accept an empty string field', () => {
+      expect(hasStringField({ label: '' }, 'label')).toBe(true);
+    });
+
+    it('should return false for arrays and non-string field values', () => {
+      const arr = ['a', 'b'];
+      expect(hasStringField(arr as any, '0')).toBe(false);
+      expect(hasStringField({ value: null }, 'value')).toBe(false);
+      expect(hasStringField({ value: ['text'] }, 'value')).toBe(false);
+    });
   });
 
   describe('getErrorMessage', () => {
@@ -74,6 +85,23 @@ describe('typeGuards', () => {
       expect(getErrorMessage('')).toBe('Unknown error occurred');
       expect(getErrorMessage('   ')).toBe('Unknown error occurred');
     });
+
+    it('should handle Error subclasses', () => {
+      expect(getErrorMessage(new TypeError('Bad input'))).toBe('Bad input');
+      class CustomError extends Error {}
+      expect(getErrorMessage(new CustomError('Custom failure'))).toBe(
+        'Custom failure'
+      );
+    });
+
+    it('should ignore objects with non-string messages', () => {
+      expect(getErrorMessage({ message: 42 })).toBe('Unknown error occurred');
+      expect(getErrorMessage({ message: null })).toBe('Unknown error occurred');
+    });
+
+    it('should use a custom fallback for whitespace-only strings', () => {
+      expect(getErrorMessage('   ', 'Fallback')).toBe('Fallback');
+    });
   });
 
   describe('getErrorCode', () => {
@@ -103,6 +131,16 @@ describe('typeGuards', () => {
       expect(getErrorCode(error)).toBeUndefined();
       const error2 = { code: true };
       expect(getErrorCode(error2)).toBeUndefined();
+    });
+
+    it('should handle zero and negative numeric codes', () => {
+      expect(getErrorCode({ code: 0 })).toBe(0);
+      expect(getErrorCode({ code: -32603 })).toBe(-32603);
+    });
+
+    it('should read codes from Error instances', () => {
+      const error = Object.assign(new Error('boom'), { code: 500 });
+      expect(getErrorCode(error)).toBe(500);
     });
   });
 });

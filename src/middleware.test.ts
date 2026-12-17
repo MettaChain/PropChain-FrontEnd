@@ -364,3 +364,120 @@ describe('middleware auth-gated protected routes', () => {
     expect((res as unknown as { type: string }).type).toBe('redirect');
   });
 });
+
+describe('middleware protected-route redirect details', () => {
+  const secretKey = 'test-secret-with-at-least-32-characters';
+  let originalEnv: NodeJS.ProcessEnv;
+
+  type RedirectResponse = {
+    type: string;
+    url?: URL;
+    cookies: { delete: jest.Mock };
+  };
+
+  const createAuthRequest = (pathname: string, tokenValue?: string) => {
+    const req = createMockRequest(pathname) as unknown as {
+      cookies: { set: (name: string, value: string) => void };
+    };
+    if (tokenValue !== undefined) {
+      req.cookies.set('auth-token', tokenValue);
+    }
+    return req as unknown as NextRequest;
+  };
+
+  beforeAll(() => {
+    (
+      globalThis as typeof globalThis & { TextEncoder: typeof TextEncoder }
+    ).TextEncoder = TextEncoder;
+  });
+
+  beforeEach(() => {
+    jest.resetModules();
+    resetState();
+    originalEnv = process.env;
+    process.env = { ...originalEnv, AUTH_SECRET: secretKey, CSP_ENFORCE: 'false' };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  const protectedPaths = [
+    '/dashboard',
+    '/dashboard/properties/42',
+    '/portfolio',
+    '/settings/profile',
+    '/invest/123',
+  ];
+
+  it.each(protectedPaths)(
+    'redirects %s to home with the pathname as callbackUrl',
+    async (pathname) => {
+      const { middleware } = await import('./middleware');
+      const res = (await middleware(
+        createAuthRequest(pathname)
+      )) as unknown as RedirectResponse;
+
+      expect(res.type).toBe('redirect');
+      expect(res.url?.pathname).toBe('/');
+      expect(res.url?.searchParams.get('callbackUrl')).toBe(pathname);
+      expect(res.cookies.delete).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(protectedPaths)(
+    'clears the invalid auth cookie and keeps callbackUrl for %s',
+    async (pathname) => {
+      const { middleware } = await import('./middleware');
+      const expiredToken = signTestToken(secretKey, -3600);
+      const res = (await middleware(
+        createAuthRequest(pathname, expiredToken)
+      )) as unknown as RedirectResponse;
+
+      expect(res.type).toBe('redirect');
+      expect(res.url?.searchParams.get('callbackUrl')).toBe(pathname);
+      expect(res.cookies.delete).toHaveBeenCalledWith('auth-token');
+    }
+  );
+
+  it('allows public routes even when a malformed token cookie is present', async () => {
+    const { middleware } = await import('./middleware');
+    const res = await middleware(createAuthRequest('/properties', 'not.a.jwt'));
+
+    expect((res as unknown as { type: string }).type).toBe('next');
+  });
+
+  it.each(['/admin', '/admin/users'])(
+    'redirects unauthenticated admin route %s with callbackUrl',
+    async (pathname) => {
+      const { middleware } = await import('./middleware');
+      const res = (await middleware(
+        createAuthRequest(pathname)
+      )) as unknown as RedirectResponse;
+
+      expect(res.type).toBe('redirect');
+      expect(res.url?.pathname).toBe('/');
+      expect(res.url?.searchParams.get('callbackUrl')).toBe(pathname);
+    }
+  );
+
+  it('allows an admin route with a valid token', async () => {
+    const { middleware } = await import('./middleware');
+    const token = signTestToken(secretKey, 3600);
+    const res = await middleware(createAuthRequest('/admin', token));
+
+    expect((res as unknown as { type: string }).type).toBe('next');
+  });
+
+  it('rejects an admin route with an expired token and clears the cookie', async () => {
+    const { middleware } = await import('./middleware');
+    const token = signTestToken(secretKey, -3600);
+    const res = (await middleware(
+      createAuthRequest('/admin/settings', token)
+    )) as unknown as RedirectResponse;
+
+    expect(res.type).toBe('redirect');
+    expect(res.url?.searchParams.get('callbackUrl')).toBe('/admin/settings');
+    expect(res.cookies.delete).toHaveBeenCalledWith('auth-token');
+  });
+});
