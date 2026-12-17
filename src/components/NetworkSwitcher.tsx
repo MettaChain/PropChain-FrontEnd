@@ -13,6 +13,7 @@ export const NetworkSwitcher: React.FC = () => {
   const { currentChain, chainConfig, switchChain, getChainName, getChainColor } = useChain();
   const [isOpen, setIsOpen] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const handleNetworkSwitch = async (chainId: number) => {
     setIsOpen(false);

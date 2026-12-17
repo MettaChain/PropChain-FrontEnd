@@ -26,6 +26,7 @@ import { ChainFeatures } from "@/components/homepage/ChainFeatures";
 import { TransactionDemo } from "@/components/homepage/TransactionDemo";
 import { MultiChainFeatures } from "@/components/homepage/MultiChainFeatures";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
+import { ChainMismatchBanner } from "@/components/ChainMismatchBanner";
 
 function HomeContent() {
   const { t } = useTranslation("common");
@@ -129,6 +130,7 @@ function HomeContent() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <ChainMismatchBanner className="mt-0 mb-8" />
         <HeroSection />
 
         <ChainAware
