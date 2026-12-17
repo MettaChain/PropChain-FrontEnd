@@ -6,7 +6,7 @@
  */
 
 import { logger } from '@/utils/logger';
-import Image from 'next/image';
+import { PropertyCardMedia } from '@/components/property/PropertyCardMedia';
 
 interface Property {
   id: string;
@@ -76,16 +76,12 @@ export async function PropertyFeedServer() {
             key={property.id}
             className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden"
           >
-            {property.imageUrl && (
-              <div className="relative h-48">
-                <Image
-                  src={property.imageUrl}
-                  alt={property.name}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            )}
+            {/* Always reserve the image box so cards with and without images line up (#1616). */}
+            <PropertyCardMedia
+              src={property.imageUrl}
+              alt={property.name}
+              className="h-48 w-full"
+            />
             <div className="p-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                 {property.name}

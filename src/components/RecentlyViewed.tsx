@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { PropertyCardMedia } from '@/components/property/PropertyCardMedia';
 import { Clock, Trash2, X } from 'lucide-react';
 import { useRecentlyViewedStore } from '@/store/recentlyViewedStore';
 import type { RecentlyViewedProperty } from '@/store/recentlyViewedStore';
@@ -51,14 +51,13 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onRemove }
   return (
     <div className="group relative bg-white dark:bg-gray-800 rounded-lg shadow-md hover:shadow-lg transition-shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
       <Link href={`/properties/${property.id}`} className="block">
-        <div className="relative h-40 w-full bg-gray-200 dark:bg-gray-700">
-          <Image
-            src={property.image}
-            alt={property.name}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        </div>
+        <PropertyCardMedia
+          src={property.image}
+          alt={property.name}
+          className="h-40 w-full"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          imageClassName="group-hover:scale-105 transition-transform duration-300"
+        />
         <div className="p-3">
           <h3 className="font-semibold text-gray-900 dark:text-white text-sm truncate mb-1">
             {property.name}

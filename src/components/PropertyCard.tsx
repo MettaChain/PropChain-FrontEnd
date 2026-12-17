@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ShoppingCart, Plus, CheckSquare, Square, Heart, Star } from 'lucide-react';
 import type { Property } from '@/types/property';
@@ -12,6 +11,7 @@ import { MAX_COMPARE, useCompareStore } from '@/store/compareStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { ShareButton } from './property/ShareButton';
 import { CurrencyToggle } from './property/CurrencyToggle';
+import { PROPERTY_CARD_IMAGE_SIZES, PropertyCardMedia } from './property/PropertyCardMedia';
 
 interface PropertyCardProps {
   property: Property;
@@ -75,15 +75,15 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
         isListView ? 'flex flex-row' : 'flex flex-col'
       }`}
     >
-{/* Image */}
-        <div className={`relative overflow-hidden ${isListView ? 'w-64 flex-shrink-0' : 'w-full h-56'}`}>
-          <Image
-            src={property.images[0]}
-            alt={`${property.name} - ${PROPERTY_TYPE_LABELS[property.propertyType]} property in ${property.location.city}, ${property.location.state}`}
-            fill
-            className="object-cover group-hover:scale-110 transition-transform duration-300"
-          />
-        
+{/* Image — fixed-size box with placeholder so cards never shift (#1616) */}
+        <PropertyCardMedia
+          src={property.images?.[0]}
+          alt={`${property.name} - ${PROPERTY_TYPE_LABELS[property.propertyType]} property in ${property.location.city}, ${property.location.state}`}
+          className={isListView ? 'w-64 min-h-48 flex-shrink-0 self-stretch' : 'w-full h-56'}
+          sizes={isListView ? '256px' : PROPERTY_CARD_IMAGE_SIZES}
+          imageClassName="group-hover:scale-110 transition-transform duration-300"
+        >
+
 {/* Badge Container */}
         {/*
          * Badge palette tuned for WCAG AA contrast (>=4.5:1) on both light
@@ -212,7 +212,7 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
             <span>{isCompared ? 'Selected' : 'Compare'}</span>
           </label>
         </div>
-      </div>
+      </PropertyCardMedia>
 
       <div className={`p-3 sm:p-5 flex flex-col ${isListView ? 'flex-1' : ''}`}>
         <div className="flex items-center gap-2 mb-2 flex-wrap">
