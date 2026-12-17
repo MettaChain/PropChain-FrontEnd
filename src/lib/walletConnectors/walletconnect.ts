@@ -33,7 +33,7 @@ export const connectWalletConnectWallet = async (): Promise<WalletConnectConnect
     logger.debug('WalletConnect provider loaded');
 
     const provider = new WalletConnectProvider({
-      projectId: process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID || '',
+      projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '',
       chains: [1, 137, 56], // Ethereum, Polygon, BSC
       rpcMap: {
         1: process.env.NEXT_PUBLIC_ETHEREUM_RPC || 'https://eth.llamarpc.com',
@@ -96,5 +96,5 @@ export const connectWalletConnectWallet = async (): Promise<WalletConnectConnect
  * Check if WalletConnect is configured
  */
 export const isWalletConnectConfigured = (): boolean => {
-  return !!(process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID);
+  return !!(process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID);
 };
