@@ -2,6 +2,7 @@ import { getAddress, isAddress, formatEther } from "viem";
 import { logger } from "@/utils/logger";
 import { publicClient } from "@/lib/viem-client";
 import { useWalletStore } from "@/store/walletStore";
+import { formatTokenAmount, shortenAddress } from "@/utils/formatting";
 
 interface EIP1193Provider {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>;
@@ -65,20 +66,24 @@ export async function fetchWalletBalance(address: string): Promise<bigint> {
  * Formats a wallet address for display: 0x1234...5678
  */
 export function formatAddress(address: string): string {
-  if (!address) return "";
-  return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
+  return shortenAddress(address);
 }
 
 /**
- * Formats a balance string/number/bigint for display.
+ * Formats a balance (already in display units, e.g. ETH) for display.
+ * Exact for any magnitude; invalid input renders as zero and tiny non-zero
+ * balances render as `<0.001` instead of a misleading `0.000`.
  */
 export function formatBalanceForDisplay(
   balance: string | number | bigint,
   decimals: number = 3,
 ): string {
-  if (balance === undefined || balance === null) return "0.000";
-  const num = Number(balance);
-  return num.toFixed(decimals);
+  return formatTokenAmount(balance, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+    fallback: (0).toFixed(Math.max(0, Math.min(100, Math.floor(decimals) || 0))),
+  });
 }
 
 /**

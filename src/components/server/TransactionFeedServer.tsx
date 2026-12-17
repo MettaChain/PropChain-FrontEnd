@@ -6,6 +6,7 @@
  */
 
 import { logger } from '@/utils/logger';
+import { shortenAddress } from '@/utils/formatting';
 
 interface Transaction {
   id: string;
@@ -30,8 +31,7 @@ async function fetchTransactions(): Promise<Transaction[]> {
 }
 
 function formatAddress(address: string): string {
-  if (!address) return '';
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
+  return shortenAddress(address);
 }
 
 function formatTimestamp(timestamp: number): string {
