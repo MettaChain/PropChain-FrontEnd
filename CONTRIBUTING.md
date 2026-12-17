@@ -96,7 +96,7 @@ Before you start contributing, make sure you have:
    npm test
 
    # Run type checking
-   npm run type-check
+   npm run typecheck
 
    # Run linting
    npm run lint
@@ -348,28 +348,34 @@ npm run test:storybook
 Don't add general unit tests to `vitest.config.ts` — those belong in the
 Jest suite.
 
-### Running Tests Locally
+### Pre-PR Validation Checklist
 
-Before opening a PR, run the full test suite locally to catch issues early:
+Run the checks that match the files you changed before opening a pull request:
 
 ```bash
-# 1. Unit and integration tests (Jest)
-npm test
-
-# 2. Type checking (no emitted output)
-npm run type-check
-
-# 3. Linting
+# 1. Lint the repository (also applies the package.json sort check)
 npm run lint
 
-# 4. End-to-end tests (Playwright) — requires a running dev server
-npm run dev &          # start dev server in background
-npm run test:e2e       # run Playwright tests
-kill %1                # stop dev server
+# 2. Run TypeScript without emitting files
+npm run typecheck
 
-# 5. Build check — ensures the production bundle compiles cleanly
+# 3. Run the Jest unit/integration suite
+npm run test:ci
+
+# 4. Build the production application (runs typecheck first)
 npm run build
+
+# 5. Run browser end-to-end tests when your change affects user workflows
+npm run test:e2e
+
+# 6. Optional: enforce bundle/performance budgets after a successful build
+npm run perf:budgets
 ```
+
+The Playwright configuration manages its test web server. If browser binaries are
+not installed on your machine, install them once with `npx playwright install`.
+For a focused Jest test, use `npx jest path/to/test-file.test.ts`; for interactive
+watch mode, use `npm run test:watch`.
 
 **Coverage requirements**: PRs must not decrease overall coverage below the current threshold. Check the current threshold in `jest.config.js` under `coverageThreshold`.
 
@@ -560,10 +566,10 @@ npm install package-name@1.2.3
 npm run build
 
 # Analyze bundle size
-npm run analyze
+npm run build:analyze
 
 # Start production server
-npm start
+npx next start
 ```
 
 ## 🤝 Community Guidelines
