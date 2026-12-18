@@ -14,43 +14,27 @@ export function QueryProvider({ children }: QueryProviderProps) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            // Time in milliseconds that data remains fresh
-            staleTime: 1000 * 60 * 5, // 5 minutes
-            
-            // Time in milliseconds that inactive queries will be garbage collected
-            gcTime: 1000 * 60 * 10, // 10 minutes
-            
-            // Number of times a query will retry on failure
+            staleTime: 1000 * 30,
+            gcTime: 1000 * 60 * 5,
             retry: (failureCount, error) => {
-              // Don't retry on 4xx errors
-              if (error && typeof error === 'object' && 'status' in error) {
+              if (error && typeof error === "object" && "status" in error) {
                 const status = (error as { status?: number }).status;
                 if (status && status >= 400 && status < 500) {
                   return false;
                 }
               }
-              // Retry up to 3 times for other errors
-              return failureCount < 3;
+              return failureCount < 2;
             },
-            
-            // Delay between retries (exponential backoff)
-            retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-            
-            // Enable refetch on window focus
-            refetchOnWindowFocus: false,
-            
-            // Enable refetch on reconnect
+            retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 15000),
+            refetchOnWindowFocus: true,
             refetchOnReconnect: true,
-            
-            // Enable refetch on mount if data is stale
             refetchOnMount: true,
+            networkMode: "offlineFirst",
           },
           mutations: {
-            // Retry mutations once
             retry: 1,
-            
-            // Delay between mutation retries
             retryDelay: 1000,
+            networkMode: "offlineFirst",
           },
         },
       })
