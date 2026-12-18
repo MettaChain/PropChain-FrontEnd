@@ -6,6 +6,7 @@
  */
 import type { Property } from '@/types/property';
 import { parsePropertyList } from '@/types/api';
+import { normalizeApiError } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_PROPERTY_API_URL;
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -19,11 +20,15 @@ export function shouldUseMocks(): boolean {
 
 /**
  * Fetches the property list from the configured property API.
+ * Responses are validated and errors are normalized through the global API
+ * error layer (#1612).
  */
 export async function fetchPropertiesFromApi(): Promise<Property[]> {
   if (!API_URL) {
-    throw new Error(
-      'NEXT_PUBLIC_PROPERTY_API_URL is not configured; call shouldUseMocks() before fetching.'
+    throw normalizeApiError(
+      new Error(
+        'NEXT_PUBLIC_PROPERTY_API_URL is not configured; call shouldUseMocks() before fetching.',
+      ),
     );
   }
 
@@ -32,7 +37,9 @@ export async function fetchPropertiesFromApi(): Promise<Property[]> {
   });
 
   if (!res.ok) {
-    throw new Error(`Property API request failed: ${res.status} ${res.statusText}`);
+    throw normalizeApiError(
+      new Error(`Property API request failed: ${res.status} ${res.statusText}`),
+    );
   }
 
   const payload: unknown = await res.json();
