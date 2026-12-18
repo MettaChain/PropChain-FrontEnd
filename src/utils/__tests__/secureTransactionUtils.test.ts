@@ -15,10 +15,19 @@ describe('secureTransactionUtils', () => {
 
     it('returns the same string if it is too short', () => {
       expect(formatAddress('0x123')).toBe('0x123');
+      expect(formatAddress('0x1234567')).toBe('0x1234567');
     });
 
     it('handles empty string', () => {
       expect(formatAddress('')).toBe('');
+    });
+
+    it('truncates addresses from ten characters upward', () => {
+      expect(formatAddress('0x12345678')).toBe('0x1234...5678');
+      expect(formatAddress('0x123456789')).toBe('0x1234...6789');
+      expect(formatAddress('0xAbCdEf0123456789AbCdEf0123456789AbCdEf01')).toBe(
+        '0xAbCd...Ef01'
+      );
     });
   });
 
@@ -38,6 +47,10 @@ describe('secureTransactionUtils', () => {
 
     it('handles invalid input gracefully', () => {
       expect(formatEth('invalid')).toBe('0.000000');
+    });
+
+    it('rounds fractional ETH to six decimal places', () => {
+      expect(formatEth('1234567890000000000')).toBe('1.234568');
     });
   });
 

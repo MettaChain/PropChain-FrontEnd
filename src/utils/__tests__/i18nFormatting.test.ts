@@ -80,6 +80,18 @@ describe('i18nFormatting', () => {
       expect(formatCurrency(0, 'USD', 'en')).toContain('0');
       expect(formatCurrency(-100, 'USD', 'en')).toContain('-');
     });
+
+    it('should default to USD when currency is omitted', () => {
+      const result = formatCurrency(1234.56, undefined, 'en');
+      expect(result).toContain('$');
+      expect(result).toContain('1,234.56');
+    });
+
+    it('should fall back to a plain decimal format for unsupported currencies', () => {
+      const result = formatCurrency(10, 'INVALID', 'en');
+      expect(result).toContain('10.00');
+      expect(result).toContain('INVALID');
+    });
   });
 
   describe('formatNumber', () => {
@@ -103,6 +115,10 @@ describe('i18nFormatting', () => {
       const result = formatNumber(12345, 'ar');
       expect(result).toBeDefined();
     });
+
+    it('should fall back to en-US formatting for unknown locales', () => {
+      expect(formatNumber(1234567, 'xx-unknown')).toBe('1,234,567');
+    });
   });
 
   describe('formatPercentage', () => {
@@ -123,6 +139,11 @@ describe('i18nFormatting', () => {
       expect(zero).toContain('%');
       // Accept either '-5%' or '-5.0%'
       expect(neg).toMatch(/^\-5(\.0)?%/);
+    });
+
+    it('should handle zero decimal places', () => {
+      expect(formatPercentage(12.4, 'en', 0)).toBe('12%');
+      expect(formatPercentage(12.6, 'en', 0)).toBe('13%');
     });
   });
 
@@ -222,6 +243,35 @@ describe('i18nFormatting', () => {
       const result = formatRelativeTime(twoMonthsAgo, 'en');
       expect(result).toBeDefined();
     });
+
+    it('should switch units at exact boundaries', () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+      try {
+        const fromNow = (seconds: number) =>
+          formatRelativeTime(new Date(Date.now() - seconds * 1000), 'en');
+
+        expect(fromNow(59)).toContain('second');
+        expect(formatRelativeTime(new Date(Date.now() - 60 * 1000), 'en')).toBe(
+          '1 minute ago'
+        );
+        expect(fromNow(119)).toBe('1 minute ago');
+        expect(formatRelativeTime(new Date(Date.now() - 3600 * 1000), 'en')).toBe(
+          '1 hour ago'
+        );
+        expect(formatRelativeTime(new Date(Date.now() - 86400 * 1000), 'en')).toBe(
+          'yesterday'
+        );
+        expect(formatRelativeTime(new Date(Date.now() - 2 * 86400 * 1000), 'en')).toBe(
+          '2 days ago'
+        );
+        expect(formatRelativeTime(new Date(Date.now() - 30 * 86400 * 1000), 'en')).not.toContain(
+          'ago'
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   describe('getLocaleFormatOptions', () => {
@@ -247,6 +297,12 @@ describe('i18nFormatting', () => {
       const options = getLocaleFormatOptions('en');
       expect(options.date).toBeDefined();
       expect(options.shortDate).toBeDefined();
+    });
+
+    it('should fall back to English options for unknown locales', () => {
+      expect(getLocaleFormatOptions('unknown')).toEqual(
+        getLocaleFormatOptions('en')
+      );
     });
   });
 
