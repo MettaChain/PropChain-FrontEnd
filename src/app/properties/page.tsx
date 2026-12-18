@@ -175,6 +175,7 @@ function PropertiesContent() {
             onSortChange={handleSortChange}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
+            onClearFilters={handleClearFilters}
             buildPageHref={buildHref}
           />
         </div>
