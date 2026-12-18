@@ -102,4 +102,28 @@ describe('usePaginationParams', () => {
       { scroll: false },
     );
   });
+
+  it('setPage ignores non-positive pages and stays at page 1', () => {
+    mockSearchParams = new URLSearchParams('page=0');
+    const { result } = renderHook(() => usePaginationParams());
+
+    expect(result.current.page).toBe(1);
+  });
+
+  it('setSize clamps an unsupported size to the default 12', () => {
+    mockSearchParams = new URLSearchParams('size=99');
+    const { result } = renderHook(() => usePaginationParams());
+
+    expect(result.current.size).toBe(12);
+  });
+
+  describe('isValidPageSize edge cases (#1560)', () => {
+    it.each([12, 24, 48])('accepts %i', (size) => {
+      expect(isValidPageSize(size)).toBe(true);
+    });
+
+    it.each([0, 1, 13, 50, -5, 12.5, NaN])('rejects %p', (size) => {
+      expect(isValidPageSize(size)).toBe(false);
+    });
+  });
 });
