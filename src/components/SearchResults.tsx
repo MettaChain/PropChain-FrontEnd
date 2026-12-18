@@ -31,6 +31,7 @@ interface SearchResultsProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: PageSize) => void;
   onRetry: () => void | Promise<unknown>;
+  onClearFilters?: () => void;
   /** Optional href builder for accessible anchor-based page links */
   buildPageHref?: (page: number) => string;
 }
@@ -51,6 +52,7 @@ const SearchResultsInner: React.FC<SearchResultsProps> = ({
   onPageChange,
   onPageSizeChange,
   onRetry,
+  onClearFilters,
   buildPageHref,
 }) => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -168,9 +170,14 @@ const SearchResultsInner: React.FC<SearchResultsProps> = ({
       {/* Empty State */}
       {!isLoading && properties.length === 0 && (
         <EmptyState
-          title="No properties found"
-          description="Try adjusting your filters or search criteria to find more properties."
+          title="No properties match your search"
+          description="Try broadening your filters, clearing your search, or explore all available listings."
           icon={Search}
+          action={
+            onClearFilters
+              ? { label: "Clear filters", onClick: onClearFilters }
+              : undefined
+          }
         />
       )}
 
