@@ -22,6 +22,10 @@ jest.mock('@/config/chains', () => ({
   DEFAULT_CHAIN_ID: 1,
   SUPPORTED_CHAINS: [{ id: 1 }],
   DEFAULT_CHAIN: { id: 1, name: 'Ethereum' },
+  // Used by the unsupported-network recovery message (#1618).
+  CHAIN_CONFIG: {
+    1: { id: 1, name: 'Ethereum', symbol: 'ETH', decimals: 18, rpcUrl: '', blockExplorer: '', color: '#627EEA' },
+  },
 }));
 
 // Mock wagmi hooks

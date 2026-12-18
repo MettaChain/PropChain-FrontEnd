@@ -1,26 +1,23 @@
-import { formatEther } from "viem";
 import { simulateTransaction } from "./tenderlySimulation";
 import { logger } from "./logger";
+import { formatEthFromWei, shortenAddress } from "./formatting";
 
 /**
  * Formats a blockchain address for display: 0x1234...5678
  */
-export const formatAddress = (address: string): string => {
-  if (!address || address.length < 10) return address;
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
-};
+export const formatAddress = (address: string): string => shortenAddress(address);
 
 /**
- * Formats a value in wei to a string in ETH with fixed precision
+ * Formats a value in wei to a string in ETH with fixed precision.
+ * Exact for any magnitude (no float conversion); invalid input renders as 0.
  */
-export const formatEth = (wei: string | undefined): string => {
-  if (!wei) return "0.000000";
-  try {
-    return parseFloat(formatEther(BigInt(wei))).toFixed(6);
-  } catch (error) {
-    return "0.000000";
-  }
-};
+export const formatEth = (wei: string | undefined): string =>
+  formatEthFromWei(wei, {
+    minimumFractionDigits: 6,
+    maximumFractionDigits: 6,
+    useGrouping: false,
+    fallback: "0.000000",
+  });
 
 /**
  * Returns the Tailwind text color class based on the security risk level

@@ -1,5 +1,6 @@
 'use client';
 import { logger } from '@/utils/logger';
+import { shortenAddress } from '@/utils/formatting';
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
@@ -163,9 +164,7 @@ export const WalletAddressInput: React.FC<WalletAddressInputProps> = ({
   const customValidationFailed =
     Boolean(customValidator) && Boolean(inputValue.trim()) && !customValidator!(inputValue.trim());
 
-  const formatAddress = (address: string) => {
-    return `${address.slice(0, 6)}...${address.slice(-4)}`;
-  };
+  const formatAddress = (address: string) => shortenAddress(address);
 
   const getRiskLevelColor = (riskScore: number) => {
     if (riskScore >= 75) return 'text-red-600 dark:text-red-400';

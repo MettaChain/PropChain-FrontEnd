@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useWalletStore } from '@/store/walletStore';
 import { getWalletErrorMessage } from '@/utils/errorHandling';
 import { toChainId } from '@/config/chains';
+import { formatSupportedChainList, getChainLabel } from '@/lib/web3/chainMismatch';
 import { useSecurity } from '@/hooks/useSecurity';
 import { useWalletConnector } from '@/hooks/useWalletConnector';
 import { AlertTriangle, Shield, X, CheckCircle, CheckCircle2, AlertCircle, Loader2, Wallet, Link2, QrCode } from 'lucide-react';
@@ -116,7 +117,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
 
       const parsedChainId = toChainId(chainIdNumber);
       if (!parsedChainId) {
-        throw new Error(`Unsupported network (chain ${chainIdNumber})`);
+        // Issue #1618 — say which network the wallet is on and how to recover.
+        throw new Error(
+          `Unsupported network: your wallet is on ${getChainLabel(chainIdNumber)}. ` +
+            `Switch to ${formatSupportedChainList()} in your wallet, then connect again.`
+        );
       }
 
       setConnected(address, walletType, parsedChainId);

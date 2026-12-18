@@ -30,7 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatEther } from 'viem';
+import { formatEthFromWei, shortenAddress } from '@/utils/formatting';
 import { toast } from 'sonner';
 
 interface TransactionAuditTrailProps {
@@ -142,23 +142,21 @@ export const TransactionAuditTrail: React.FC<TransactionAuditTrailProps> = ({ cl
     }
   };
 
-  const formatAddress = (address: string) => {
-    return `${address.slice(0, 6)}...${address.slice(-4)}`;
-  };
+  const formatAddress = (address: string) => shortenAddress(address);
 
   const formatDate = (timestamp: number) => {
     return new Date(timestamp).toLocaleString();
   };
 
-  const formatValue = (value: string) => {
-    // viem's formatEther takes a bigint; audit entries store wei as a string,
-    // and a malformed value should render as 0 rather than crash the trail.
-    try {
-      return parseFloat(formatEther(BigInt(value || '0'))).toFixed(6);
-    } catch {
-      return (0).toFixed(6);
-    }
-  };
+  // Audit entries store wei as a string; a malformed value renders as 0
+  // rather than crashing the trail. Exact for any magnitude (#1617).
+  const formatValue = (value: string) =>
+    formatEthFromWei(value || '0', {
+      minimumFractionDigits: 6,
+      maximumFractionDigits: 6,
+      useGrouping: false,
+      fallback: (0).toFixed(6),
+    });
 
   if (!stats) {
     return (
