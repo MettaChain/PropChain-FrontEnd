@@ -13,6 +13,7 @@ import { ComparisonBar } from './ComparisonBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Search } from 'lucide-react';
 import type { PageSize } from '@/hooks/usePaginationParams';
+import { RetryableFetchError } from '@/components/RetryableFetchError';
 
 interface SearchResultsProps {
   properties: Property[];
@@ -29,6 +30,7 @@ interface SearchResultsProps {
   onSortChange: (sort: SortOption) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: PageSize) => void;
+  onRetry: () => void | Promise<unknown>;
   /** Optional href builder for accessible anchor-based page links */
   buildPageHref?: (page: number) => string;
 }
@@ -48,6 +50,7 @@ const SearchResultsInner: React.FC<SearchResultsProps> = ({
   onSortChange,
   onPageChange,
   onPageSizeChange,
+  onRetry,
   buildPageHref,
 }) => {
   const parentRef = useRef<HTMLDivElement>(null);
@@ -71,17 +74,7 @@ const SearchResultsInner: React.FC<SearchResultsProps> = ({
   }, [viewMode]);
 
   if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <svg className="w-16 h-16 text-red-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-          Oops! Something went wrong
-        </h3>
-        <p className="text-gray-600 dark:text-gray-400">{error}</p>
-      </div>
-    );
+    return <RetryableFetchError message={error} onRetry={onRetry} title="Property search failed" />;
   }
 
   return (
