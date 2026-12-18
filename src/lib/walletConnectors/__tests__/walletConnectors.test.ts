@@ -231,7 +231,7 @@ describe('WalletConnect connector', () => {
       enable: jest.fn(),
       request: jest.fn(),
     };
-    process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID = 'test-wc-id';
+    process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID = 'test-wc-id';
 
     // Fresh import for each test using isolateModules
     jest.isolateModules(() => {
@@ -241,16 +241,16 @@ describe('WalletConnect connector', () => {
   });
 
   afterEach(() => {
-    delete process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID;
+    delete process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
   });
 
   it('isWalletConnectConfigured returns true when project ID is set', () => {
-    process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID = 'valid-id';
+    process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID = 'valid-id';
     expect(walletconnectModule.isWalletConnectConfigured()).toBe(true);
   });
 
   it('isWalletConnectConfigured returns false when project ID is missing', () => {
-    delete process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID;
+    delete process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
     expect(walletconnectModule.isWalletConnectConfigured()).toBe(false);
   });
 
