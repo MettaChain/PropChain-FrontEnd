@@ -5,6 +5,7 @@
  * (unset) path now hits a real endpoint when the URL is configured.
  */
 import type { Property } from '@/types/property';
+import { parsePropertyList } from '@/types/api';
 
 const API_URL = process.env.NEXT_PUBLIC_PROPERTY_API_URL;
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -34,5 +35,6 @@ export async function fetchPropertiesFromApi(): Promise<Property[]> {
     throw new Error(`Property API request failed: ${res.status} ${res.statusText}`);
   }
 
-  return res.json() as Promise<Property[]>;
+  const payload: unknown = await res.json();
+  return parsePropertyList(payload);
 }
