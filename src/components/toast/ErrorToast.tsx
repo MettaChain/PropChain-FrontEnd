@@ -24,7 +24,7 @@ export default function ErrorToast({
           <a
             href={docsUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             Learn More
           </a>

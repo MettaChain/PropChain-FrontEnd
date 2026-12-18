@@ -2,90 +2,133 @@
 
 ## Overview
 
-PropChain enforces a strict Content Security Policy to prevent XSS attacks. The policy is applied via Next.js middleware.
+PropChain enforces a strict, nonce-based Content Security Policy through
+`src/middleware.ts`. `next.config.ts` intentionally does **not** set a static
+`Content-Security-Policy` header, so the middleware is the single source of
+truth and the policy cannot drift between two places.
 
-## Policy Directives
+## Current Policy (production)
 
-- `default-src 'self'` - Only same-origin resources by default
-- `img-src 'self' data: ipfs:` - Images from self, data URIs, and IPFS
-- `script-src 'self' 'nonce-...'` - Only same-origin scripts with valid nonce
-- `style-src 'self' 'unsafe-inline'` - Styles from self (inline allowed for Tailwind)
-- `font-src 'self' data:` - Fonts from self and data URIs
-- `connect-src 'self'` - API connections only to same origin
-- `frame-src 'self'` - Frames only from same origin
-- `base-uri 'self'` - Base URIs restricted to same origin
-- `form-action 'self'` - Form submissions only to same origin
-- `frame-ancestors 'self'` - Framing only by same origin
+The middleware builds these directives in `buildCspHeader()`:
 
-## Environment Behavior
+- `default-src 'self'` - same-origin resources by default
+- `script-src 'self' 'nonce-<random>'` - same-origin scripts and Next.js
+  scripts tagged with the per-request nonce
+- `style-src 'self' 'unsafe-inline'` - styles from self; inline allowed
+- `img-src 'self' data: blob: https:` - images from self, data/blob URIs and
+  HTTPS (property photos, IPFS gateways, wallet icons)
+- `font-src 'self' data: https:` - fonts from self, data and HTTPS
+- `connect-src 'self' https: wss:` - API and WebSocket connections over HTTPS
+  and secure WebSockets (RPC, wallet providers, indexers)
+- `media-src 'self' data: blob: https:` - audio/video assets
+- `object-src 'none'` - no plugins or embedded objects
+- `base-uri 'self'` - no injected `<base>` tags to external origins
+- `form-action 'self'` - forms only submit to the same origin
+- `frame-ancestors 'none'` - the app cannot be framed (clickjacking defense)
+- `worker-src 'self' blob:` - service workers and blob workers
+- `manifest-src 'self'` - web app manifest from self
+- `report-uri /api/csp-report` - deprecated report endpoint for older browsers
+- `report-to csp-endpoint` - Reporting API endpoint
+- `upgrade-insecure-requests` - production only; rewrites HTTP subresources to
+  HTTPS
 
-Whether the enforcing header is sent is controlled by `CSP_ENFORCE` — see the table below. Since issue #1107, the secure default enforces the CSP in production and staging without any configuration.
-
-## CSP Reports
-
-CSP violations are reported to `POST /api/csp-report`. In development mode, reports are logged to the console.
+In development, `script-src` adds `'unsafe-eval'` for hot reload and
+`connect-src` allows `http:`/`ws:` for local dev servers. These relaxations
+are never added in production.
 
 ## Environment Control: `CSP_ENFORCE`
 
-The middleware uses the environment variable `CSP_ENFORCE` to toggle between **enforcement** and **report-only** modes. As of issue #1107 it has a **secure, environment-aware default**:
-
-| `CSP_ENFORCE` | Environment | Header Sent | Behaviour |
+| `CSP_ENFORCE` | Environment | Header | Behaviour |
 |---|---|---|---|
-| `"true"` | Any | `Content-Security-Policy` | Violations are **blocked** by the browser |
-| `"false"` | Any | *No CSP header* | CSP is disabled entirely (warns at boot outside development) |
-| unset / empty | production, staging | `Content-Security-Policy` | **Secure default: enforced** |
-| unset / empty | development | *No CSP header* | Dev convenience: no nonce bookkeeping while coding |
+| `"true"` | Any | `Content-Security-Policy` | Violations are blocked |
+| `"false"` | Any | None | CSP disabled; logs a warning outside development |
+| unset / empty | production, staging | `Content-Security-Policy` | Secure default: enforced |
+| unset / empty | development | None | Dev convenience |
 
-> **Default decision (#1107):** CSP is **enforced in production and staging by default** — no configuration required. Developers only need to set `CSP_ENFORCE=true` explicitly when they want to test the policy locally. An explicit `"false"` in production logs a warning at boot and at `npm run validate:env`.
+An explicit `"false"` in production logs a warning at boot and during
+`npm run validate:env`.
 
-> **Note**: In development (`NODE_ENV=development`), the `script-src` directive includes `'unsafe-eval'` to support hot reload. This is **never** included in production builds.
+## Tradeoffs and Review Notes
 
-### Adding `CSP_ENFORCE` to your environment
+- **Nonce-based scripts vs. static cache:** Next.js reads the `x-nonce`
+  request header to tag its scripts. The response must not be cached as a
+  static HTML document, because each request gets a new nonce. The caching
+  rules in `next.config.ts` only send `Cache-Control` for static assets and
+  API routes; HTML responses stay uncached.
+- **`style-src 'unsafe-inline'`:** Tailwind CSS, Radix UI and wallet modal
+  libraries inject inline style attributes. Removing this source would break
+  them; the alternative is a style nonce/hash pipeline, which is not
+  currently supported by these libraries. Script execution remains
+  nonce-restricted, so this does not enable script XSS.
+- **`connect-src https: wss:`:** Wallet SDKs (WalletConnect, MetaMask,
+  Coinbase, Safe) connect to many RPC and relay endpoints that change at
+  runtime. Whitelisting every host would break wallet integrations. The
+  tradeoff is that data exfiltration via fetch/WebSocket to an arbitrary HTTPS
+  host is possible if an XSS bug exists; nonce hardening and no
+  `unsafe-inline` scripts are the primary control.
+- **`img-src https:`:** Property images can come from user-supplied or
+  third-party HTTPS hosts, including IPFS gateways. This is limited to images
+  and does not allow script execution.
+- **`frame-ancestors 'none'`:** The app must not be embedded in an iframe.
+  If a partner embed is needed later, allow-list the specific parent origins
+  instead of relaxing to `*`.
+- **Reporting:** Violations post to `/api/csp-report`. Review reported
+  violations before adding any new source to the policy. Do not add
+  `'unsafe-inline'` or `'unsafe-eval'` to `script-src` in production.
 
-```env
-# .env.local (development — CSP disabled by default for easier debugging)
-# CSP_ENFORCE=true   # uncomment to test CSP enforcement locally
+## Reporting Endpoint
 
-# .env.production (optional — already enforced by the secure default)
-# CSP_ENFORCE=true
-```
-
-### Verifying enforcement (`curl -I`)
-
-After deploying, confirm the policy is live:
-
-```bash
-# 1. Enforcing header present (secure default in production/staging):
-curl -sI https://your-domain.example.com/ | grep -i content-security-policy
-# → content-security-policy: default-src 'self'; script-src 'self' 'nonce-...'; ...
-
-# 2. The nonce is unique per request:
-curl -sI https://your-domain.example.com/ | grep -oiP "nonce-\K[A-Za-z0-9+/=]+"
-curl -sI https://your-domain.example.com/ | grep -oiP "nonce-\K[A-Za-z0-9+/=]+"
-# → two different values = per-request nonce working
-
-# 3. Exclusions (no CSP header expected):
-curl -sI https://your-domain.example.com/api/health | grep -i content-security-policy
-# → (no output)
-```
-
-If you get **no** CSP header in production, check that the middleware matcher isn't excluding the route and that `CSP_ENFORCE` isn't explicitly set to `"false"` — the boot log and `npm run validate:env` both warn about it.
-
-### How to extend the CSP
-
-To add new directives or allow additional origins:
-
-1. Edit `src/middleware.ts` → `buildCspHeader()`.
-2. Add the new directive to the `directives` array.
-3. Ensure nonce-based scripts are properly handled (the `x-nonce` request header is forwarded).
-4. Test in development first by setting `CSP_ENFORCE=true` locally and checking the browser console for violation reports.
-5. Violations are automatically posted to `POST /api/csp-report` for monitoring.
+CSP violations are sent to `POST /api/csp-report`. The handler validates the
+payload and logs violations. `Reporting-Endpoints: csp-endpoint="/api/csp-report"`
+is sent alongside the policy.
 
 ## Exclusions
 
-The following paths are excluded from CSP:
-- `/api/*` - API routes
-- `/sw.js` - Service Worker script
-- `/_next/static/*` - Next.js static assets
-- `/_next/image/*` - Next.js image optimization
-- `/favicon.ico`, `/sitemap.xml`, `/robots.txt`
+CSP is not applied to:
+
+- `/api/*` - API routes (JSON, no HTML documents)
+- `/sw.js` - service worker script
+- Requests whose `Accept` header does not include `text/html`
+- Static assets matched out of the middleware config: `/_next/static/*`,
+  `/_next/image/*`, `/favicon.ico`, `/public/*`
+
+## Verification
+
+### Automated
+
+```bash
+# Middleware unit tests cover CSP header generation and nonce uniqueness
+npx jest src/middleware.test.ts
+```
+
+End-to-end coverage lives in `tests/e2e/csp.spec.ts`.
+
+### Manual
+
+After deploying, verify the header in production mode:
+
+```bash
+# 1. Enforcing header present:
+curl -sI https://your-domain.example.com/ | grep -i content-security-policy
+
+# 2. Nonce is unique per request:
+curl -sI https://your-domain.example.com/ | grep -oiP "nonce-\K[A-Za-z0-9+/=]+"
+curl -sI https://your-domain.example.com/ | grep -oiP "nonce-\K[A-Za-z0-9+/=]+"
+# Different values = per-request nonce works.
+
+# 3. Excluded paths have no CSP header:
+curl -sI https://your-domain.example.com/api/health | grep -i content-security-policy
+# No output expected.
+```
+
+If the header is missing, check that `CSP_ENFORCE` is not `"false"` and that
+the request is an HTML navigation to a path covered by the middleware matcher.
+
+## How to Extend the Policy
+
+1. Edit `buildCspHeader()` in `src/middleware.ts`.
+2. Keep changes as narrow as possible (specific host or scheme, not `*`).
+3. Update the "Current Policy" section of this document.
+4. Test with `CSP_ENFORCE=true` locally and check the browser console and
+   `/api/csp-report` for violations.
+5. Confirm no regression in wallet connection flows.
