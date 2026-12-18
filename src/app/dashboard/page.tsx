@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { safeLocalStorage } from "@/utils/safeLocalStorage";
 import { AppHeader } from "@/components/layout/AppHeader";
 
 const StakingPanel = dynamic(
@@ -72,7 +73,7 @@ const Index = () => {
   const { profile } = useKycStore();
 
   useEffect(() => {
-    const savedState = localStorage.getItem('sidebarCollapsed');
+    const savedState = safeLocalStorage.get('sidebarCollapsed');
     if (savedState) {
       setSidebarCollapsed(JSON.parse(savedState));
     }
@@ -81,7 +82,7 @@ const Index = () => {
   const handleToggleCollapse = () => {
     setSidebarCollapsed((prev) => {
       const newState = !prev;
-      localStorage.setItem('sidebarCollapsed', JSON.stringify(newState));
+      safeLocalStorage.set('sidebarCollapsed', JSON.stringify(newState));
       return newState;
     });
   };

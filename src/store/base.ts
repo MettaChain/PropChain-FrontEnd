@@ -120,11 +120,17 @@ export const withAsyncAction = async <T>(
 
 // State persistence utilities
 export const clearAllPersistedState = () => {
-  Object.keys(localStorage).forEach(key => {
-    if (key.startsWith('propchain-')) {
-      localStorage.removeItem(key);
-    }
-  });
+  if (typeof window === 'undefined') return;
+
+  try {
+    Object.keys(window.localStorage).forEach(key => {
+      if (key.startsWith('propchain-')) {
+        window.localStorage.removeItem(key);
+      }
+    });
+  } catch {
+    // Persistence cleanup is best effort when storage is unavailable.
+  }
 };
 
 // Memoization helper for derived state

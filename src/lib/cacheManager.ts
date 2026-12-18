@@ -379,7 +379,7 @@ const handleCacheVersionMigration = async (): Promise<void> => {
 
   try {
     const storedVersion = parseInt(
-      localStorage.getItem(LOCAL_STORAGE_KEYS.CACHE_VERSION) || "0",
+      safeLocalStorage.get(LOCAL_STORAGE_KEYS.CACHE_VERSION) || "0",
       10,
     );
     const currentVersion = DEFAULT_CACHE_CONFIG.version;
@@ -430,7 +430,7 @@ const handleCacheVersionMigration = async (): Promise<void> => {
         }
       }
 
-      localStorage.setItem(
+      safeLocalStorage.set(
         LOCAL_STORAGE_KEYS.CACHE_VERSION,
         currentVersion.toString(),
       );
