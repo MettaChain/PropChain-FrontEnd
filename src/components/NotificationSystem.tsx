@@ -6,6 +6,7 @@ import { useTransactionStore } from '@/store/transactionStore';
 import type { Transaction } from '@/store/transactionStore';
 import { CheckCircle, XCircle, AlertCircle, Clock } from 'lucide-react';
 import { notifiedTxKey } from '@/lib/storageKeys';
+import { safeLocalStorage } from '@/utils/safeLocalStorage';
 
 export const NotificationSystem: React.FC = () => {
   const { transactions } = useTransactionStore();
@@ -83,9 +84,9 @@ export const NotificationSystem: React.FC = () => {
       if (transaction.status === 'confirmed' || transaction.status === 'failed' || transaction.status === 'cancelled') {
         // Check if we haven't notified about this transaction yet
         const notifiedKey = notifiedTxKey(transaction.id);
-        if (!localStorage.getItem(notifiedKey)) {
+        if (!safeLocalStorage.has(notifiedKey)) {
           handleTransactionUpdate(transaction);
-          localStorage.setItem(notifiedKey, 'true');
+          safeLocalStorage.set(notifiedKey, 'true');
         }
       }
     });

@@ -2,6 +2,7 @@ import { logger } from '@/utils/logger';
 import type { SavedSearch, Property, PropertyAlert, NotificationFrequency } from '@/types/property';
 import { propertyService } from './propertyService';
 import { generateSecureId } from '@/utils/secureId';
+import { safeLocalStorage } from '@/utils/safeLocalStorage';
 
 /**
  * Notification Service
@@ -161,7 +162,7 @@ class NotificationService {
     try {
       // In a real implementation, this would update the database
       // For now, we'll update localStorage
-      const saved = localStorage.getItem(`propchain-saved-searches-${userId}`);
+    const saved = safeLocalStorage.get(`propchain-saved-searches-${userId}`);
       if (saved) {
         const searches = JSON.parse(saved);
         const updatedSearches = searches.map((search: SavedSearch) => 
@@ -169,7 +170,7 @@ class NotificationService {
             ? { ...search, lastNotified: new Date().toISOString() }
             : search
         );
-        localStorage.setItem(`propchain-saved-searches-${userId}`, JSON.stringify(updatedSearches));
+    safeLocalStorage.set(`propchain-saved-searches-${userId}`, JSON.stringify(updatedSearches));
       }
     } catch (error) {
       logger.error('Failed to update last notified time:', error);

@@ -30,6 +30,7 @@ import { isNetworkOnline } from './cacheManager';
 import { generateSecureId } from '@/utils/secureId';
 import { genId } from '@/utils/genId';
 import { savedSearchesKey } from './storageKeys';
+import { safeLocalStorage } from '@/utils/safeLocalStorage';
 
 async function getRedisCacheService(): Promise<typeof import('./redisCache').redisCacheService | null> {
   if (typeof window !== 'undefined') {
@@ -302,7 +303,7 @@ class PropertyService {
     await this.delay(200);
     
     // Get from localStorage
-    const saved = localStorage.getItem(savedSearchesKey(userId));
+    const saved = safeLocalStorage.get(savedSearchesKey(userId));
     return parseSavedSearches(saved);
   }
 
@@ -335,7 +336,7 @@ class PropertyService {
 
     const existing = await this.getSavedSearches(userId);
     const updated = [...existing, savedSearch];
-    localStorage.setItem(savedSearchesKey(userId), JSON.stringify(updated));
+    safeLocalStorage.set(savedSearchesKey(userId), JSON.stringify(updated));
 
     return savedSearch;
   }
@@ -348,7 +349,7 @@ class PropertyService {
 
     const existing = await this.getSavedSearches(userId);
     const updated = existing.filter(s => s.id !== searchId);
-    localStorage.setItem(savedSearchesKey(userId), JSON.stringify(updated));
+    safeLocalStorage.set(savedSearchesKey(userId), JSON.stringify(updated));
   }
 
   /**

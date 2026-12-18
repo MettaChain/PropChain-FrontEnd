@@ -29,7 +29,7 @@ export function useViewMode() {
     if (typeof window === "undefined") return "grid";
 
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = window.localStorage.getItem(STORAGE_KEY);
       if (isValidViewMode(stored)) return stored;
     } catch (err) {
       logger.warn("useViewMode: localStorage unavailable, falling back to default view mode", err);
@@ -48,8 +48,9 @@ export function useViewMode() {
   };
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
-      localStorage.setItem(STORAGE_KEY, mode);
+      window.localStorage.setItem(STORAGE_KEY, mode);
     } catch (err) {
       logger.warn("useViewMode: failed to persist mode to localStorage", err);
     }

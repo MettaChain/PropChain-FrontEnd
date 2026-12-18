@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 
 import { SearchResults } from '@/components/SearchResults';
 import { DEFAULT_FILTERS, SORT_LABELS } from '@/types/property';
@@ -134,6 +134,7 @@ const buildProps = (overrides: Partial<React.ComponentProps<typeof SearchResults
   onSortChange: jest.fn(),
   onPageChange: jest.fn(),
   onPageSizeChange: jest.fn(),
+  onRetry: jest.fn(),
   buildPageHref: undefined,
   ...overrides,
 });
@@ -147,6 +148,15 @@ describe('<SearchResults />', () => {
       writable: true,
       value: 1280,
     });
+  });
+
+  it('offers retry when property search data fails to load', async () => {
+    const onRetry = jest.fn().mockResolvedValue(undefined);
+    render(<SearchResults {...(buildProps({ error: 'Search request failed', onRetry }) as any)} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Search request failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(onRetry).toHaveBeenCalledTimes(1));
   });
 
   describe('Header copy & sort dropdown', () => {
@@ -369,7 +379,7 @@ describe('<SearchResults />', () => {
         />,
       );
 
-      expect(screen.getByText(/Oops! Something went wrong/i)).toBeInTheDocument();
+      expect(screen.getByText('Property search failed')).toBeInTheDocument();
       expect(screen.getByText('Backend service unavailable')).toBeInTheDocument();
     });
 
@@ -384,7 +394,7 @@ describe('<SearchResults />', () => {
         />,
       );
 
-      expect(screen.getByText(/Oops! Something went wrong/i)).toBeInTheDocument();
+      expect(screen.getByText('Property search failed')).toBeInTheDocument();
       // Early-return before reaching the loading skeleton block.
       expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
     });

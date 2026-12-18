@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const mockUsePortfolioOverview = jest.fn();
 
@@ -76,6 +76,23 @@ describe('PortfolioOverview', () => {
     render(<PortfolioOverview />);
     expect(screen.getByTestId('empty-state')).toBeInTheDocument();
     expect(screen.getByText('No investments yet')).toBeInTheDocument();
+  });
+
+  it('shows a retry action instead of an empty state when the initial request fails', async () => {
+    const refetch = jest.fn().mockResolvedValue(undefined);
+    mockUsePortfolioOverview.mockReturnValue({
+      portfolio: null,
+      isLoading: false,
+      error: new Error('network unavailable'),
+      refetch,
+    });
+
+    render(<PortfolioOverview />);
+
+    expect(screen.getByText('Portfolio unavailable')).toBeInTheDocument();
+    expect(screen.queryByTestId('empty-state')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
   });
 
   it('shows portfolio metrics when data loaded', () => {
@@ -168,6 +185,7 @@ describe('PortfolioOverview', () => {
   });
 
   it('shows the error state when the portfolio load reports an error', () => {
+    const refetch = jest.fn();
     mockUsePortfolioOverview.mockReturnValue({
       portfolio: {
         totalValueUSD: 50000,
@@ -175,13 +193,14 @@ describe('PortfolioOverview', () => {
         error: 'Failed to fetch portfolio',
       },
       isLoading: false,
-      error: null,
-      refresh: jest.fn(),
+      error: new Error('refresh failed'),
+      refetch,
     });
 
     render(<PortfolioOverview />);
     expect(screen.getByText('Portfolio Value')).toBeInTheDocument();
     expect(screen.getByText('Error loading')).toBeInTheDocument();
+    expect(screen.getByText('Portfolio refresh failed')).toBeInTheDocument();
   });
 
   it('shows the empty state when the portfolio has no holdings', () => {

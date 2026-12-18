@@ -15,6 +15,7 @@ import { useI18nFormatting } from "@/utils/i18nFormatting";
 import { useWalletStore } from "@/store/walletStore";
 import { usePortfolioOverview } from "@/hooks/usePortfolioQuery";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { RetryableFetchError } from "@/components/RetryableFetchError";
 
 interface MetricCardProps {
   title: string;
@@ -78,7 +79,7 @@ export const PortfolioOverview = () => {
   const { formatCurrency, formatPercentage } = useI18nFormatting();
   const { address } = useWalletStore();
   
-  const { portfolio, isLoading, error, refresh } = usePortfolioOverview(address || "", !!address);
+  const { portfolio, error, refetch } = usePortfolioOverview(address || "", !!address);
 
   // Calculate metrics from portfolio data
   const calculateMetrics = (): Array<{
@@ -184,6 +185,16 @@ export const PortfolioOverview = () => {
     0
   ) || 0;
 
+  if (error && !portfolio) {
+    return (
+      <RetryableFetchError
+        title="Portfolio unavailable"
+        message="We couldn't load your portfolio. Check your connection and try again."
+        onRetry={() => refetch()}
+      />
+    );
+  }
+
   if (!portfolio || totalProperties === 0) {
     return (
       <EmptyState
@@ -200,10 +211,21 @@ export const PortfolioOverview = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
-      {metrics.map((metric, index) => (
-        <MetricCard key={metric.title} {...metric} delay={index * 0.1} />
-      ))}
-    </div>
+    <>
+      {error && (
+        <div className="mb-4">
+          <RetryableFetchError
+            title="Portfolio refresh failed"
+            message="Showing your last available portfolio data. Try refreshing again."
+            onRetry={() => refetch()}
+          />
+        </div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-6">
+        {metrics.map((metric, index) => (
+          <MetricCard key={metric.title} {...metric} delay={index * 0.1} />
+        ))}
+      </div>
+    </>
   );
 };

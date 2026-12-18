@@ -301,6 +301,26 @@ export const safeLocalStorage = {
     return result !== null ? result : defaultValue;
   },
 
+  /** Read or write a raw string without JSON encoding. */
+  getString(key: string, defaultValue = ''): string {
+    if (typeof window === 'undefined') return defaultValue;
+    try {
+      return window.localStorage.getItem(key) ?? defaultValue;
+    } catch {
+      return defaultValue;
+    }
+  },
+
+  setString(key: string, value: string): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      window.localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   /** Set object, logging key on failure */
   setJSON(key: string, value: unknown): boolean {
     const result = safeSetItem(key, value);

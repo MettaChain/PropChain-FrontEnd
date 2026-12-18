@@ -37,7 +37,9 @@ export const useFavoritesStore = create<FavoritesState>()(
     }),
     {
       name: 'propchain-favorites',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() =>
+        typeof window === 'undefined' ? undefined : window.localStorage
+      ),
     }
   )
 );

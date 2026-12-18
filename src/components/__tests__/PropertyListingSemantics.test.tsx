@@ -105,6 +105,7 @@ describe('SearchResults list/article semantics (#488)', () => {
         onSortChange={noop}
         onPageChange={noop}
         onPageSizeChange={noop}
+        onRetry={noop}
       />,
     );
 
@@ -134,6 +135,7 @@ describe('SearchResults list/article semantics (#488)', () => {
         onSortChange={noop}
         onPageChange={noop}
         onPageSizeChange={noop}
+        onRetry={noop}
       />,
     );
     const results = await axe(container);

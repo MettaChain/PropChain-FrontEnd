@@ -49,6 +49,7 @@ function PropertiesContent() {
     totalPages,
     isLoading,
     error,
+    refetch,
     setFilters,
     clearFilters,
     setSortBy,
@@ -171,6 +172,7 @@ function PropertiesContent() {
             totalPages={totalPages}
             pageSize={urlSize}
             filters={filters}
+            onRetry={() => refetch()}
             onViewModeChange={handleViewModeChange}
             onSortChange={handleSortChange}
             onPageChange={handlePageChange}

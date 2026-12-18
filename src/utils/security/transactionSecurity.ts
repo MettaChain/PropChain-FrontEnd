@@ -91,12 +91,16 @@ const SESSION_SALT_KEY = 'propchain-session-salt';
 const DEVICE_ID_HASH_KEY = 'propchain-security-device-id-hash';
 
 function getSessionSalt(): string {
-  let salt = window.sessionStorage.getItem(SESSION_SALT_KEY);
-  if (!salt) {
-    salt = crypto.randomUUID();
-    window.sessionStorage.setItem(SESSION_SALT_KEY, salt);
+  try {
+    let salt = window.sessionStorage.getItem(SESSION_SALT_KEY);
+    if (!salt) {
+      salt = crypto.randomUUID();
+      window.sessionStorage.setItem(SESSION_SALT_KEY, salt);
+    }
+    return salt;
+  } catch {
+    return crypto.randomUUID();
   }
-  return salt;
 }
 
 export function getSecurityDeviceId(): string {
@@ -104,15 +108,21 @@ export function getSecurityDeviceId(): string {
     return 'server-device';
   }
 
-  const existingHash = window.localStorage.getItem(DEVICE_ID_HASH_KEY);
-  if (existingHash) {
-    return existingHash;
+  try {
+    const existingHash = window.localStorage.getItem(DEVICE_ID_HASH_KEY);
+    if (existingHash) return existingHash;
+  } catch {
+    // Continue with an in-memory identifier when storage is unavailable.
   }
 
   const salt = getSessionSalt();
   const deviceId = crypto.randomUUID();
   const hash = simpleHash(salt + deviceId);
-  window.localStorage.setItem(DEVICE_ID_HASH_KEY, hash);
+  try {
+    window.localStorage.setItem(DEVICE_ID_HASH_KEY, hash);
+  } catch {
+    // This identifier remains valid for the current session.
+  }
   return deviceId;
 }
 

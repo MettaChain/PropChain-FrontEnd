@@ -4,6 +4,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { safeLocalStorage } from '@/utils/safeLocalStorage';
 
 interface CurrencyToggleProps {
   ethAmount: number;
@@ -19,7 +20,7 @@ export const CurrencyToggle: React.FC<CurrencyToggleProps> = ({
 
   // Load saved preference from localStorage
   React.useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.CURRENCY_PREFERENCE.key);
+    const saved = safeLocalStorage.getString(STORAGE_KEYS.CURRENCY_PREFERENCE.key);
     if (saved === 'ETH' || saved === 'USD') {
       setCurrency(saved);
     }
@@ -28,7 +29,7 @@ export const CurrencyToggle: React.FC<CurrencyToggleProps> = ({
   const handleToggle = () => {
     const newCurrency = currency === 'ETH' ? 'USD' : 'ETH';
     setCurrency(newCurrency);
-    localStorage.setItem(STORAGE_KEYS.CURRENCY_PREFERENCE.key, newCurrency);
+    safeLocalStorage.setString(STORAGE_KEYS.CURRENCY_PREFERENCE.key, newCurrency);
   };
 
   if (isLoading) {
