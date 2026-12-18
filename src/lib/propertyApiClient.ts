@@ -5,6 +5,7 @@
  * (unset) path now hits a real endpoint when the URL is configured.
  */
 import type { Property } from '@/types/property';
+import { apiRequest, normalizeApiError } from '@/services/apiClient';
 
 const API_URL = process.env.NEXT_PUBLIC_PROPERTY_API_URL;
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
@@ -18,21 +19,16 @@ export function shouldUseMocks(): boolean {
 
 /**
  * Fetches the property list from the configured property API.
+ * Errors are normalized through the global API error layer (#1612).
  */
 export async function fetchPropertiesFromApi(): Promise<Property[]> {
   if (!API_URL) {
-    throw new Error(
-      'NEXT_PUBLIC_PROPERTY_API_URL is not configured; call shouldUseMocks() before fetching.'
+    throw normalizeApiError(
+      new Error(
+        'NEXT_PUBLIC_PROPERTY_API_URL is not configured; call shouldUseMocks() before fetching.',
+      ),
     );
   }
 
-  const res = await fetch(`${API_URL}/properties`, {
-    headers: { Accept: 'application/json' },
-  });
-
-  if (!res.ok) {
-    throw new Error(`Property API request failed: ${res.status} ${res.statusText}`);
-  }
-
-  return res.json() as Promise<Property[]>;
+  return apiRequest<Property[]>(`${API_URL}/properties`);
 }

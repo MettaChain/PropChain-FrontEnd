@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useWalletStore } from '@/store/walletStore';
 import { getWalletErrorMessage } from '@/utils/errorHandling';
 import { toChainId } from '@/config/chains';
@@ -10,6 +10,7 @@ import { AlertTriangle, Shield, X, CheckCircle, CheckCircle2, AlertCircle, Loade
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -290,7 +291,10 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
           <span className="sr-only">Close wallet selector</span>
         </button>
         <DialogHeader>
-          <DialogTitle>Connect Wallet</DialogTitle>
+          <DialogTitle id="wallet-modal-title">Connect Wallet</DialogTitle>
+          <DialogDescription id="wallet-modal-description">
+            Choose a wallet to connect. Use Tab to move between options and Enter or Space to select.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="p-0">
@@ -326,7 +330,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             </div>
           )}
           
-          <div className="space-y-3">
+          <div className="space-y-3" role="list" aria-labelledby="wallet-modal-title">
             {wallets.map((wallet) => {
               const isInstalled = installedWallets.has(wallet.id);
               
@@ -334,11 +338,15 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 return (
                   <button
                     key={wallet.id}
+                    type="button"
+                    role="listitem"
                     onClick={() => connectWallet(wallet.id)}
                     disabled={isConnecting || isLoadingConnector}
-                    className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label={`Connect with ${wallet.name}. ${wallet.description}`}
+                    aria-describedby="wallet-modal-description"
+                    className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <div className={`w-12 h-12 ${wallet.color} rounded-lg flex items-center justify-center text-white`} title={wallet.name} aria-label={`${wallet.name} wallet`}>
+                    <div className={`w-12 h-12 ${wallet.color} rounded-lg flex items-center justify-center text-white`} aria-hidden="true">
                       {wallet.icon}
                     </div>
                     <div className="flex-1 text-left">
@@ -382,9 +390,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                         href={wallet.installUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 transition-colors"
+                        className="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                        aria-label={`Install ${wallet.name} (opens in a new tab)`}
                       >
                         Install
+                        <span className="sr-only"> (opens in a new tab)</span>
                       </a>
                     )}
                   </div>
