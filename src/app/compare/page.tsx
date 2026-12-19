@@ -10,6 +10,7 @@ import { withRouteErrorBoundary } from '@/components/error/withRouteErrorBoundar
 import type { Property } from '@/types/property';
 import { formatPrice, formatROI } from '@/utils/searchUtils';
 import { getNestedValue } from './getNestedValue';
+import { PropertyCardMedia } from '@/components/property/PropertyCardMedia';
 
 interface ComparisonMetric {
   label: string;
@@ -83,7 +84,7 @@ function getBestValue(properties: Property[], metric: ComparisonMetric): number 
   if (!metric.higherIsBetter) return null;
 
   const values = properties.map(p => getNestedValue(p, metric.key));
-  const numericValues = values.filter(v => typeof v === 'number' && !isNaN(v));
+  const numericValues = values.filter((v): v is number => typeof v === 'number' && !isNaN(v));
 
   if (numericValues.length === 0) return null;
 
@@ -311,10 +312,11 @@ function ComparePage() {
                   {properties.map((property) => (
                     <th key={property.id} className="px-6 py-4 text-center">
                       <div className="flex flex-col items-center">
-                        <img
-                          src={property.images[0]}
+                        <PropertyCardMedia
+                          src={property.images?.[0]}
                           alt={property.name}
-                          className="w-16 h-12 object-cover rounded mb-2"
+                          sizes="64px"
+                          className="w-16 h-12 rounded mb-2"
                         />
                         <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
                           {property.name}

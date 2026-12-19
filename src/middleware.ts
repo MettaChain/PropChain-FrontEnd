@@ -8,6 +8,7 @@ import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 import { initRedisCacheSystem } from '@/lib/initRedisCache';
 import { logger } from '@/utils/logger';
+import { sanitizeInternalRedirect } from '@/utils/security/safeRedirect';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -119,7 +120,10 @@ async function checkAdminAuth(request: NextRequest): Promise<NextResponse | null
 
   if (!token) {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+    loginUrl.searchParams.set(
+      'callbackUrl',
+      sanitizeInternalRedirect(pathname, '/'),
+    );
     return NextResponse.redirect(loginUrl);
   }
 
@@ -135,7 +139,10 @@ async function checkAdminAuth(request: NextRequest): Promise<NextResponse | null
     return null;
   } catch {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+    loginUrl.searchParams.set(
+      'callbackUrl',
+      sanitizeInternalRedirect(pathname, '/'),
+    );
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete('auth-token');
     return response;
@@ -161,7 +168,10 @@ async function checkAuth(request: NextRequest): Promise<NextResponse | null> {
 
   if (!token) {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+    loginUrl.searchParams.set(
+      'callbackUrl',
+      sanitizeInternalRedirect(pathname, '/'),
+    );
     return NextResponse.redirect(loginUrl);
   }
 
@@ -177,7 +187,10 @@ async function checkAuth(request: NextRequest): Promise<NextResponse | null> {
     return null;
   } catch {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+    loginUrl.searchParams.set(
+      'callbackUrl',
+      sanitizeInternalRedirect(pathname, '/'),
+    );
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete('auth-token');
     return response;

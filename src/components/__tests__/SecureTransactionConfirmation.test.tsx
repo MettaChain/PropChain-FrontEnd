@@ -75,6 +75,10 @@ describe('SecureTransactionConfirmation', () => {
 
     expect(screen.getByText(/Secure Transaction Confirmation/i)).toBeInTheDocument();
     expect(screen.getByText(/Security Assessment/i)).toBeInTheDocument();
+    expect(screen.getByTestId('transaction-intent')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sign transfer of 1 ETH to 0x1234\.\.\.7890/)
+    ).toBeInTheDocument();
   });
 
   it('shows transaction details when toggle button is clicked', () => {
@@ -95,7 +99,7 @@ describe('SecureTransactionConfirmation', () => {
     
     if (eyeBtn) {
       fireEvent.click(eyeBtn);
-      expect(screen.getByText(/0x1234...7890/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/0x1234...7890/i).length).toBeGreaterThan(0);
       expect(screen.getByText(/1.000000 ETH/i)).toBeInTheDocument();
     }
   });

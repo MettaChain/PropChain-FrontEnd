@@ -66,9 +66,13 @@ jest.mock('next/image', () => ({
 }));
 
 // Mock stores
-jest.mock('@/store/cartStore', () => ({
-  useCartStore: () => ({ addItem: jest.fn() }),
-}));
+jest.mock('@/store/cartStore', () => {
+  const stub = { addItem: jest.fn() };
+  return {
+    useCartStore: (selector?: (state: typeof stub) => unknown) =>
+      typeof selector === 'function' ? selector(stub) : stub,
+  };
+});
 
 jest.mock('@/store/compareStore', () => ({
   useCompareStore: (
@@ -86,13 +90,17 @@ jest.mock('@/store/compareStore', () => ({
   MAX_COMPARE: 3,
 }));
 
-jest.mock('@/store/favoritesStore', () => ({
-  useFavoritesStore: () => ({
+jest.mock('@/store/favoritesStore', () => {
+  const stub = {
     addFavorite: jest.fn(),
     removeFavorite: jest.fn(),
     isFavorite: jest.fn().mockReturnValue(false),
-  }),
-}));
+  };
+  return {
+    useFavoritesStore: (selector?: (state: typeof stub) => unknown) =>
+      typeof selector === 'function' ? selector(stub) : stub,
+  };
+});
 
 describe('PropertyCard Accessibility', () => {
   it('should have no accessibility violations in grid view', async () => {
