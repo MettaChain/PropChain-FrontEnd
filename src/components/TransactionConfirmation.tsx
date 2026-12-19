@@ -38,6 +38,7 @@ import {
   weiToEth,
 } from "@/utils/security/transactionSecurity";
 import { normalizeTotpCode } from "@/utils/security/totp";
+import { TransactionIntentSummary } from "@/components/security/TransactionIntentSummary";
 import { toast } from "sonner";
 import {
   simulateTransaction,
@@ -616,6 +617,14 @@ export const TransactionConfirmation: React.FC<
                   </div>
                 </div>
               )}
+
+              <TransactionIntentSummary
+                to={transaction.to}
+                value={transaction.value}
+                data={transaction.data}
+                action="Confirm"
+                className="mb-6"
+              />
 
               <div className="mb-6">
                 <div className="mb-3 flex items-center justify-between">

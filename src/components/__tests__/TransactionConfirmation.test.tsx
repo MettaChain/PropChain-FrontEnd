@@ -323,7 +323,11 @@ describe('TransactionConfirmation modal flow', () => {
 
     expect(screen.getByText('Low Risk')).toBeInTheDocument();
     expect(screen.getByText('Risk Score: 10/100')).toBeInTheDocument();
-    expect(screen.getByText('1 ETH')).toBeInTheDocument();
+    expect(screen.getAllByText('1 ETH').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('transaction-intent')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Confirm transfer of 1 ETH to 0x1234\.\.\.7890/)
+    ).toBeInTheDocument();
 
     const confirmButton = screen.getByRole('button', {
       name: /confirm transaction/i,
