@@ -5,9 +5,12 @@ import { useGasPriceStore } from "@/store/gasPriceStore";
 import { useTransactionStore } from "@/store/transactionStore";
 import { logger } from "@/utils/logger";
 
-const ETHERSCAN_API_KEY = process.env.NEXT_PUBLIC_ETHERSCAN_API_KEY;
-const GAS_PRICE_API = `https://api.etherscan.io/api?module=gastracker&action=gasoracle&apikey=${ETHERSCAN_API_KEY ?? ""}`;
 const POLL_INTERVAL_MS = 15_000;
+
+const getGasPriceApiUrl = (): string => {
+  const apiKey = process.env.NEXT_PUBLIC_ETHERSCAN_API_KEY;
+  return `https://api.etherscan.io/api?module=gastracker&action=gasoracle&apikey=${apiKey ?? ""}`;
+};
 
 const isDocumentVisible = (): boolean =>
   typeof document === "undefined"
@@ -31,7 +34,8 @@ export const useGasPrice = () => {
   );
 
   useEffect(() => {
-    if (!ETHERSCAN_API_KEY) {
+    const apiKey = process.env.NEXT_PUBLIC_ETHERSCAN_API_KEY;
+    if (!apiKey) {
       logger.warn(
         "NEXT_PUBLIC_ETHERSCAN_API_KEY is not set; skipping gas price polling",
       );
@@ -42,7 +46,7 @@ export const useGasPrice = () => {
       if (!isDocumentVisible()) return;
 
       try {
-        const response = await fetch(GAS_PRICE_API);
+        const response = await fetch(getGasPriceApiUrl());
         const data = await response.json();
         const price = parseInt(data.result.ProposeGasPrice, 10);
         if (Number.isFinite(price)) {
