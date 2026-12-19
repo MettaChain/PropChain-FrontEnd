@@ -1,7 +1,7 @@
 "use client";
 import { logger } from "@/utils/logger";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSecurity } from "@/hooks/useSecurity";
 import {
@@ -95,6 +95,50 @@ export const TransactionConfirmation: React.FC<
   const currentDeviceLabel = useMemo(() => getSecurityDeviceLabel(), []);
   const [isConfirming, setIsConfirming] = useState(false);
 
+  const validateTransactionData = useCallback(async () => {
+    setValidating(true);
+    try {
+      const result = await validateTransaction(
+        transaction.to,
+        transaction.value,
+        transaction.data || "0x",
+      );
+      setValidation(result);
+    } catch (error) {
+      logger.error("Transaction validation failed:", error);
+      setValidation({
+        isValid: false,
+        riskScore: 100,
+        warnings: ["Validation failed"],
+        blocks: ["Unable to validate transaction"],
+        requiresConfirmation: true,
+      });
+    } finally {
+      setValidating(false);
+    }
+  }, [transaction, validateTransaction]);
+
+  const runSimulation = useCallback(async () => {
+    setSimulating(true);
+    setSimulation(null);
+    try {
+      const result = await simulateTransaction({
+        ...transaction,
+        from: walletAddress || transaction.from,
+      });
+      setSimulation(result);
+    } catch (error) {
+      logger.error("Simulation failed in component:", error);
+      setSimulation({
+        gasEstimate: BigInt(0),
+        tenderlyResponse: null,
+        error: "Simulation failed to run.",
+      });
+    } finally {
+      setSimulating(false);
+    }
+  }, [transaction, walletAddress]);
+
   useEffect(() => {
     if (isOpen && transaction) {
       validateTransactionData();
@@ -125,6 +169,7 @@ export const TransactionConfirmation: React.FC<
     logTransactionScreening,
     skipSimulation,
     runSimulation,
+    validateTransactionData,
   ]);
 
   useEffect(() => {
@@ -167,50 +212,6 @@ export const TransactionConfirmation: React.FC<
       }
     };
   }, []);
-
-  const runSimulation = async () => {
-    setSimulating(true);
-    setSimulation(null);
-    try {
-      const result = await simulateTransaction({
-        ...transaction,
-        from: walletAddress || transaction.from,
-      });
-      setSimulation(result);
-    } catch (error) {
-      logger.error("Simulation failed in component:", error);
-      setSimulation({
-        gasEstimate: BigInt(0),
-        tenderlyResponse: null,
-        error: "Simulation failed to run.",
-      });
-    } finally {
-      setSimulating(false);
-    }
-  };
-
-  const validateTransactionData = async () => {
-    setValidating(true);
-    try {
-      const result = await validateTransaction(
-        transaction.to,
-        transaction.value,
-        transaction.data || "0x",
-      );
-      setValidation(result);
-    } catch (error) {
-      logger.error("Transaction validation failed:", error);
-      setValidation({
-        isValid: false,
-        riskScore: 100,
-        warnings: ["Validation failed"],
-        blocks: ["Unable to validate transaction"],
-        requiresConfirmation: true,
-      });
-    } finally {
-      setValidating(false);
-    }
-  };
 
   const stepUpDecision = useMemo(() => {
     return decideStepUpSecurity({
