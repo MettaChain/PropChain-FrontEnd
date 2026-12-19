@@ -32,10 +32,61 @@ describe('i18n persistence', () => {
     expect(readLocaleCookie(document.cookie)).toBe('fr');
   });
 
+  it('stores the locale for one year and scopes it to the site', () => {
+    let written: string | undefined;
+    const originalDescriptor = Object.getOwnPropertyDescriptor(document, 'cookie');
+
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => written ?? '',
+      set: (value: string) => {
+        written = value;
+      },
+    });
+
+    try {
+      persistLocale('he');
+      expect(written).toBe(
+        'propchain_locale=he; path=/; max-age=31536000; SameSite=Lax'
+      );
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(document, 'cookie', originalDescriptor);
+      } else {
+        Reflect.deleteProperty(document, 'cookie');
+      }
+    }
+  });
+
+  it('does nothing during server-side rendering when document is unavailable', () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'document'
+    );
+
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+
+    try {
+      expect(() => persistLocale('en')).not.toThrow();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, 'document', originalDescriptor);
+      }
+    }
+  });
+
   it('extracts the locale from a multi-cookie header', () => {
     expect(readLocaleCookie('session=abc; propchain_locale=he; theme=dark')).toBe(
       'he'
     );
+  });
+
+  it('extracts the locale when it is the only cookie', () => {
+    expect(readLocaleCookie('propchain_locale=ar')).toBe('ar');
   });
 
   it('returns null when the cookie is missing or empty', () => {
@@ -44,6 +95,11 @@ describe('i18n persistence', () => {
     expect(readLocaleCookie('')).toBeNull();
     expect(readLocaleCookie('session=abc; theme=dark')).toBeNull();
     expect(readLocaleCookie('propchain_locale=')).toBeNull();
+  });
+
+  it('returns null for malformed cookie headers', () => {
+    expect(readLocaleCookie('propchain_locale')).toBeNull();
+    expect(readLocaleCookie('propchain_locale=; session=abc')).toBeNull();
   });
 
   it('identifies right-to-left locales', () => {

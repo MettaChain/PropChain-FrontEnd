@@ -1,9 +1,9 @@
 "use client";
 import { logger } from "@/utils/logger";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSecurity } from "@/hooks/useSecurity";
+import { useSecurity, type TransactionValidation } from "@/hooks/useSecurity";
 import {
   AlertTriangle,
   Shield,
@@ -73,7 +73,7 @@ export const TransactionConfirmation: React.FC<
     setLastVerification,
   } = useTransactionSecurityStore();
 
-  const [validation, setValidation] = useState<any>(null);
+  const [validation, setValidation] = useState<TransactionValidation | null>(null);
   const [validating, setValidating] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showRawData, setShowRawData] = useState(false);
@@ -94,6 +94,52 @@ export const TransactionConfirmation: React.FC<
   const currentDeviceId = useMemo(() => getSecurityDeviceId(), []);
   const currentDeviceLabel = useMemo(() => getSecurityDeviceLabel(), []);
   const [isConfirming, setIsConfirming] = useState(false);
+
+  const validateTransactionData = useCallback(async () => {
+    setValidating(true);
+    try {
+      const result = await validateTransaction(
+        transaction.to,
+        transaction.value,
+        transaction.data || "0x",
+      );
+      setValidation(result);
+    } catch (error) {
+      logger.error("Transaction validation failed:", error);
+      setValidation({
+        isValid: false,
+        riskScore: 100,
+        warnings: ["Validation failed"],
+        blocks: ["Unable to validate transaction"],
+        requiresConfirmation: true,
+        riskVerified: false,
+        details: null,
+      });
+    } finally {
+      setValidating(false);
+    }
+  }, [transaction, validateTransaction]);
+
+  const runSimulation = useCallback(async () => {
+    setSimulating(true);
+    setSimulation(null);
+    try {
+      const result = await simulateTransaction({
+        ...transaction,
+        from: walletAddress || transaction.from,
+      });
+      setSimulation(result);
+    } catch (error) {
+      logger.error("Simulation failed in component:", error);
+      setSimulation({
+        gasEstimate: BigInt(0),
+        tenderlyResponse: null,
+        error: "Simulation failed to run.",
+      });
+    } finally {
+      setSimulating(false);
+    }
+  }, [transaction, walletAddress]);
 
   useEffect(() => {
     if (isOpen && transaction) {
@@ -125,6 +171,7 @@ export const TransactionConfirmation: React.FC<
     logTransactionScreening,
     skipSimulation,
     runSimulation,
+    validateTransactionData,
   ]);
 
   useEffect(() => {
@@ -167,50 +214,6 @@ export const TransactionConfirmation: React.FC<
       }
     };
   }, []);
-
-  const runSimulation = async () => {
-    setSimulating(true);
-    setSimulation(null);
-    try {
-      const result = await simulateTransaction({
-        ...transaction,
-        from: walletAddress || transaction.from,
-      });
-      setSimulation(result);
-    } catch (error) {
-      logger.error("Simulation failed in component:", error);
-      setSimulation({
-        gasEstimate: BigInt(0),
-        tenderlyResponse: null,
-        error: "Simulation failed to run.",
-      });
-    } finally {
-      setSimulating(false);
-    }
-  };
-
-  const validateTransactionData = async () => {
-    setValidating(true);
-    try {
-      const result = await validateTransaction(
-        transaction.to,
-        transaction.value,
-        transaction.data || "0x",
-      );
-      setValidation(result);
-    } catch (error) {
-      logger.error("Transaction validation failed:", error);
-      setValidation({
-        isValid: false,
-        riskScore: 100,
-        warnings: ["Validation failed"],
-        blocks: ["Unable to validate transaction"],
-        requiresConfirmation: true,
-      });
-    } finally {
-      setValidating(false);
-    }
-  };
 
   const stepUpDecision = useMemo(() => {
     return decideStepUpSecurity({
@@ -350,7 +353,7 @@ export const TransactionConfirmation: React.FC<
 
     return (
       <div className="space-y-2">
-        {stateChanges.map((change: any, index: number) => (
+        {stateChanges.map((change: { address?: string; key?: string; original?: string; dirty?: string }, index: number) => (
           <div
             key={index}
             className="text-sm p-2 rounded-md bg-gray-100 dark:bg-gray-700"
