@@ -3,7 +3,7 @@ import { logger } from "@/utils/logger";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSecurity } from "@/hooks/useSecurity";
+import { useSecurity, type TransactionValidation } from "@/hooks/useSecurity";
 import {
   AlertTriangle,
   Shield,
@@ -73,7 +73,7 @@ export const TransactionConfirmation: React.FC<
     setLastVerification,
   } = useTransactionSecurityStore();
 
-  const [validation, setValidation] = useState<any>(null);
+  const [validation, setValidation] = useState<TransactionValidation | null>(null);
   const [validating, setValidating] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showRawData, setShowRawData] = useState(false);
@@ -112,6 +112,8 @@ export const TransactionConfirmation: React.FC<
         warnings: ["Validation failed"],
         blocks: ["Unable to validate transaction"],
         requiresConfirmation: true,
+        riskVerified: false,
+        details: null,
       });
     } finally {
       setValidating(false);
@@ -351,7 +353,7 @@ export const TransactionConfirmation: React.FC<
 
     return (
       <div className="space-y-2">
-        {stateChanges.map((change: any, index: number) => (
+        {stateChanges.map((change: { address?: string; key?: string; original?: string; dirty?: string }, index: number) => (
           <div
             key={index}
             className="text-sm p-2 rounded-md bg-gray-100 dark:bg-gray-700"
