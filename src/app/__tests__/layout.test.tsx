@@ -1,4 +1,5 @@
 import React from 'react';
+import { persistLocale } from '@/lib/i18n-persistence';
 
 // Use the Node server renderer explicitly so jsdom's missing MessageChannel
 // does not break rendering of the async server component.
@@ -70,6 +71,11 @@ async function renderRootLayout(options: {
 }
 
 describe('RootLayout', () => {
+  beforeEach(() => {
+    document.cookie =
+      'propchain_locale=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  });
+
   it('defaults to English left-to-right when no locale headers are present', async () => {
     const { html, metadata } = await renderRootLayout();
 
@@ -113,7 +119,20 @@ describe('RootLayout', () => {
     );
   });
 
-  it('renders providers, banner, children, nonce, and configured preconnect hints', async () => {
+  it('uses the persisted locale for server rendering after a client locale change', async () => {
+    persistLocale('he');
+
+    const { html } = await renderRootLayout({
+      headers: {
+        cookie: document.cookie,
+        'accept-language': 'en-US,en;q=0.9',
+      },
+    });
+
+    expect(html).toContain('<html lang="he" dir="rtl"');
+  });
+
+  it('renders providers and nonce without preconnecting to on-demand origins', async () => {
     const { html } = await renderRootLayout({
       headers: { 'x-nonce': 'nonce-123' },
       env: {
@@ -128,10 +147,7 @@ describe('RootLayout', () => {
     expect(html).toContain('data-testid="gas-price-banner"');
     expect(html).toContain('data-testid="client-providers"');
     expect(html).toContain('data-testid="page-content"');
-    expect(html).toContain('href="https://rpc.example.com"');
-    expect(html).toContain('href="https://ipfs.example.com"');
-    expect(html).not.toContain('http://insecure.example.com');
-    expect(html).not.toContain('not-a-url');
+    expect(html).not.toContain('rel="preconnect"');
   });
 
   it('runs the theme bootstrap script before hydration for each theme state', async () => {
