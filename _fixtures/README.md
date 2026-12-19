@@ -30,6 +30,7 @@ This script:
 3. Outputs deployment information for use in the frontend
 
 ### Anvil Accounts
+<!-- NOTE: This mnemonic and its keys are public and shared by every Anvil/Hardhat user. Use them for local development only and never send real funds to these addresses on any live network. -->
 Default mnemonic: `test test test test test test test test test test test junk`
 
 Pre-funded accounts:
