@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import { buildLoginUrl, sanitizeInternalRedirect } from '@/utils/security/safeRedirect';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, sessionExpiresAt, WARN_BEFORE_MS } = useAuth();
@@ -13,7 +14,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push(`/?callbackUrl=${encodeURIComponent(pathname)}`);
+      router.push(buildLoginUrl(sanitizeInternalRedirect(pathname, '/')));
     }
   }, [isLoading, isAuthenticated, router, pathname]);
 

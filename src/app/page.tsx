@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ChainAwareProvider } from "@/providers/ChainAwareProvider";
 import { useWalletPersistence } from "@/utils/walletPersistence";
+import { usePostLoginRedirect } from "@/hooks/usePostLoginRedirect";
 import { setupExtensionErrorHandling, cleanupExtensionErrorHandling } from "@/utils/extensionDetection";
 import { errorMonitoring } from "@/utils/errorMonitoringService";
 import { ErrorCategory, ErrorSeverity } from "@/types/errors";
@@ -32,6 +33,7 @@ function HomeContent() {
   const { t } = useTranslation("common");
 
   useWalletPersistence();
+  usePostLoginRedirect();
 
   useEffect(() => {
     setupExtensionErrorHandling();
