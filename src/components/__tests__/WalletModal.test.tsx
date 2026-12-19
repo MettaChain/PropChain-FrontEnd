@@ -161,10 +161,8 @@ describe('WalletModal', () => {
 
       render(<WalletModal isOpen={true} onClose={mockOnClose} />);
       
-      const walletButtons = screen.getAllByRole('button').filter(
-        (btn) => btn.getAttribute('aria-label') !== 'Close wallet selector'
-      );
-      const firstWallet = walletButtons[0];
+      const walletItems = screen.getAllByRole('listitem');
+      const firstWallet = walletItems[0];
       expect(firstWallet.textContent).toContain('Installed');
     });
   });
@@ -253,7 +251,7 @@ describe('WalletModal', () => {
         jest.advanceTimersByTime(150);
       });
 
-      expect(screen.getByText(/Validating security/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Validating security/i).length).toBeGreaterThan(0);
 
       // Fully resolve connectWallet so no timer leaks into subsequent tests.
       await act(async () => {
@@ -455,7 +453,7 @@ describe('WalletModal', () => {
       }
 
       await waitFor(() => {
-        expect(screen.getByText(/MetaMask is not installed/i)).toBeInTheDocument();
+        expect(screen.getAllByText(/MetaMask is not installed/i).length).toBeGreaterThan(0);
       });
     });
 

@@ -79,6 +79,8 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                   variant="ghost"
                   size="sm"
                   onClick={handleClearAll}
+                  aria-label="Clear search history"
+                  title="Clear search history"
                   className="h-6 px-2 text-xs text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -106,6 +108,8 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                       variant="ghost"
                       size="sm"
                       onClick={(e) => handleRemove(e, item.id)}
+                      aria-label={`Remove ${item.query} from history`}
+                      title={`Remove ${item.query} from history`}
                       className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400"
                     >
                       <X className="w-3 h-3" />

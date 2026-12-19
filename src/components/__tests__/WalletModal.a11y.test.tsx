@@ -52,17 +52,17 @@ describe('WalletModal accessibility (#1614)', () => {
   });
 
   it('labels wallet option buttons with connect intent', () => {
-    // MetaMask is often detected in jsdom via stubs; fall back to any button
-    // that includes "Connect with" in its accessible name when available.
     render(<WalletModal isOpen onClose={jest.fn()} />);
-    const options = screen.getAllByRole('button').filter((b) =>
-      /connect with|not installed|install/i.test(b.getAttribute('aria-label') || b.textContent || '')
-    );
-    // At least the close button + wallet rows should exist
-    expect(screen.getAllByRole('button').length).toBeGreaterThan(1);
-    // Prefer explicit connect labels when installed wallets are detected
-    if (options.length > 0) {
-      expect(options[0]).toBeTruthy();
-    }
+    const options = screen
+      .getAllByRole('button')
+      .filter((button) => /connect with/i.test(button.getAttribute('aria-label') || ''));
+
+    // Wallet options are real buttons inside the labelled list.
+    expect(options.length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(options.length);
+    options.forEach((option) => {
+      expect(option).toHaveAttribute('type', 'button');
+      expect(option).toHaveAccessibleName(/connect with/i);
+    });
   });
 });
