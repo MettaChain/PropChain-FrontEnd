@@ -60,6 +60,20 @@ describe('SearchFilterForm rendering', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps mobile filter controls at least 44px tall', () => {
+    renderPanel();
+
+    expect(screen.getByLabelText('Search query')).toHaveClass('min-h-11');
+    expect(
+      within(screen.getByRole('group', { name: 'Bedrooms' }))
+        .getAllByRole('checkbox')[0]
+        .closest('label'),
+    ).toHaveClass('min-h-11', 'touch-manipulation');
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toHaveClass(
+      'min-h-11',
+    );
+  });
+
   it('translates filter labels and options when the language changes', async () => {
     await i18n.changeLanguage('es');
     renderPanel();
