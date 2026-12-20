@@ -362,6 +362,4 @@ git push origin feature/my-branch --no-verify
 
 Alternatively, the pre-push hook itself honors a `SKIP_PREPUSH=1` env var:
 
-```bash
-SKIP_PREPUSH=1 git push origin feature/my-branch
-```
+
