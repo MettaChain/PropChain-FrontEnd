@@ -79,9 +79,8 @@ Object.defineProperty(window, 'ethereum', {
   writable: true,
 })
 
-// Web3Wallet, Coinbase Wallet SDK, and MetaMask SDK mocks
-// are defined per-test in walletConnectors tests to allow dynamic behavior.
-// Mocks for other suites that need generic stubs:
+// Coinbase Wallet SDK mocks are defined per-test in walletConnectors tests
+// to allow dynamic behavior. Mocks for other suites that need generic stubs:
 jest.mock('@coinbase/wallet-sdk', () => {
   return jest.fn().mockImplementation(() => ({
     makeWeb3Provider: jest.fn(),
