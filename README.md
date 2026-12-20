@@ -360,6 +360,6 @@ If you must explicitly push an intermediate draft up to a private backup branch 
 git push origin feature/my-branch --no-verify
 ```
 
-Alternatively, the pre-push hook itself honors a `SKIP_PREPUSH=1` env var:
+
 
 
