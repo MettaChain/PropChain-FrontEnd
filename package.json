@@ -112,7 +112,7 @@
     "@commitlint/cli": "^19.5.0",
     "@commitlint/config-conventional": "^19.5.0",
     "@cypress/react": "^9.0.2",
-    "@playwright/test": "^1.48.0",
+    "@playwright/test": "^1.66.1",
     "@size-limit/file": "^11.1.6",
     "@storybook/addon-a11y": "^10.3.3",
     "@storybook/addon-docs": "^10.3.3",
