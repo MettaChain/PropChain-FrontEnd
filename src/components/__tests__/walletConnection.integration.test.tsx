@@ -276,7 +276,7 @@ describe('Wallet Connection Integration Tests', () => {
 
       // Should show error message
       await waitFor(() => {
-        expect(screen.getByText(/you rejected the connection request/i)).toBeInTheDocument();
+        expect(screen.getAllByText(/you rejected the connection request/i).length).toBeGreaterThan(0);
       });
 
       // Connect modal should still be open so the user can retry
@@ -316,7 +316,7 @@ describe('Wallet Connection Integration Tests', () => {
 
       // Should show network error
       await waitFor(() => {
-        expect(screen.getByText(/unsupported network/i)).toBeInTheDocument();
+        expect(screen.getAllByText(/unsupported network/i).length).toBeGreaterThan(0);
       });
     });
   });

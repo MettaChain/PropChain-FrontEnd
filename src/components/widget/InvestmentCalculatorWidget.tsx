@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { ErrorBoundary } from '@/components/ui/SimpleErrorBoundary';
 import { calculateInvestmentProjection } from '@/lib/investmentProjection';
 
@@ -337,7 +338,14 @@ function InvestmentCalculatorForm({
       >
         {theme.logoUrl && (
           <div style={{ textAlign: 'center', marginBottom: '12px' }}>
-            <img src={theme.logoUrl} alt={theme.brandName} style={{ maxHeight: '32px', maxWidth: '100%' }} />
+            <Image
+              src={theme.logoUrl}
+              alt={theme.brandName}
+              width={120}
+              height={32}
+              unoptimized
+              style={{ maxHeight: '32px', maxWidth: '100%', width: 'auto' }}
+            />
           </div>
         )}
 
@@ -451,7 +459,14 @@ function InvestmentCalculatorForm({
     >
       {theme.logoUrl && (
         <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-          <img src={theme.logoUrl} alt={theme.brandName} style={{ maxHeight: '40px', maxWidth: '100%' }} />
+          <Image
+          src={theme.logoUrl}
+          alt={theme.brandName}
+          width={160}
+          height={40}
+          unoptimized
+          style={{ maxHeight: '40px', maxWidth: '100%', width: 'auto' }}
+        />
         </div>
       )}
 

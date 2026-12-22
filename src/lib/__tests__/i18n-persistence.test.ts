@@ -100,6 +100,8 @@ describe('i18n persistence', () => {
   it('returns null for malformed cookie headers', () => {
     expect(readLocaleCookie('propchain_locale')).toBeNull();
     expect(readLocaleCookie('propchain_locale=; session=abc')).toBeNull();
+    expect(readLocaleCookie('propchain_locale=unsupported')).toBeNull();
+    expect(readLocaleCookie('not_propchain_locale=ar')).toBeNull();
   });
 
   it('identifies right-to-left locales', () => {

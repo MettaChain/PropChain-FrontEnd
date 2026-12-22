@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState, useRef, useEffect, useId } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect, useId } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePropertyAutocompleteQuery } from '@/hooks/usePropertySearchQuery';
 import { useSearchHistory } from '@/hooks/useSearchHistory';
@@ -8,6 +8,9 @@ import { SearchHistoryDropdown } from './search/SearchHistoryDropdown';
 import type { AutocompleteResult } from '@/types/property';
 import { logger } from '@/utils/logger';
 import { ErrorBoundary } from './ui/SimpleErrorBoundary';
+import { SearchEmptyState } from '@/components/ui/EmptyState';
+
+const EMPTY_SUGGESTIONS: AutocompleteResult[] = [];
 
 interface PropertySearchProps {
   value: string;
@@ -114,8 +117,13 @@ const PropertySearchInner = ({
   }, [onChange]);
 
   const showDropdown = useMemo(
-    () => isFocused && (suggestions.length > 0 || isLoading || showHistory),
-    [isFocused, suggestions.length, isLoading, showHistory]
+    () =>
+      isFocused &&
+      (suggestions.length > 0 ||
+        isLoading ||
+        showHistory ||
+        debouncedValue.trim().length >= 2),
+    [isFocused, suggestions.length, isLoading, showHistory, debouncedValue]
   );
   const activeOptionId = useMemo(
     () => (selectedIndex >= 0 ? `${listboxId}-option-${selectedIndex}` : undefined),

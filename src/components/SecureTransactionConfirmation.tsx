@@ -35,11 +35,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { 
-  validateTransactionParameters,
-  type TransactionTypedData 
-} from '@/utils/eip712/eip712Signing';
+import { validateTransactionParameters } from '@/utils/eip712/eip712Signing';
+import type { TransactionTypedData } from '@/utils/eip712/eip712Types';
 import { toast } from 'sonner';
+import {
+  describeTransactionIntent,
+  TransactionIntentSummary,
+} from '@/components/security/TransactionIntentSummary';
 
 import { 
   formatAddress, 
@@ -127,7 +129,13 @@ export const SecureTransactionConfirmation: React.FC<SecureTransactionConfirmati
           gasLimit: transaction.gasLimit,
           gasPrice: transaction.gasPrice,
           type: 'transfer',
-          description: 'Secure transaction',
+          description: describeTransactionIntent({
+            to: transaction.to,
+            value: transaction.value,
+            data: transaction.data,
+            chainId,
+            action: 'Sign',
+          }),
         },
         signer
       );
@@ -202,6 +210,14 @@ export const SecureTransactionConfirmation: React.FC<SecureTransactionConfirmati
               </span>
             </div>
           </div>
+
+          <TransactionIntentSummary
+            to={transaction.to}
+            value={transaction.value}
+            data={transaction.data}
+            chainId={chainId}
+            action="Sign"
+          />
 
           {/* Security Assessment */}
           {validation && (

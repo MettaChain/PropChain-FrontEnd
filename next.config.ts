@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       },
     ],
     formats: ["image/avif", "image/webp"],
+    // Keep optimized variants cached for 30 days; source images are immutable
+    // per URL in this app, so repeat visitors avoid re-fetching thumbnails.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   turbopack: {},
   async headers() {

@@ -87,6 +87,19 @@ jest.mock('@coinbase/wallet-sdk', () => {
     disconnect: jest.fn(),
   }))
 })
+// @metamask/sdk is not a direct dependency; mark the mock virtual so
+// Jest does not fail module resolution when the package is absent.
+jest.mock(
+  '@metamask/sdk',
+  () => {
+    return jest.fn().mockImplementation(() => ({
+      connect: jest.fn(),
+      disconnect: jest.fn(),
+      getProvider: jest.fn(),
+    }))
+  },
+  { virtual: true }
+)
 
 // Mock IntersectionObserver (no-op by default so lazy components stay unloaded)
 global.IntersectionObserver = jest.fn().mockImplementation(() => ({
