@@ -15,6 +15,8 @@ import { logger } from '@/utils/logger';
 import {
   validateEnv,
   validateEnvRequirements,
+  validateRequiredPublicEnv,
+  getRequiredPublicEnvKeys,
   envSchema,
   EnvConfig,
 } from "./schema";
@@ -36,6 +38,11 @@ export function initEnv(): EnvConfig {
   try {
     // Validate base schema
     validatedEnvConfig = validateEnv();
+
+    // Fail fast with clear messages when required public vars are missing.
+    validateRequiredPublicEnv(
+      getRequiredPublicEnvKeys(validatedEnvConfig.NODE_ENV),
+    );
 
     // Validate environment-specific requirements. The logger is injected so
     // schema.ts stays free of app imports and can be loaded by
@@ -157,6 +164,9 @@ export {
   type EnvConfig,
   validateEnv,
   validateEnvRequirements,
+  validateRequiredPublicEnv,
+  getRequiredPublicEnvKeys,
+  findMissingPublicEnvVars,
 } from "./schema";
 
 // Export the singleton instance for easy access via named export
