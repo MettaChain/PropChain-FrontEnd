@@ -200,17 +200,86 @@ export type EnvConfig = z.infer<typeof envSchema>;
  */
 export type EnvRequirements = z.infer<typeof envRequirementsSchema>;
 
+export const PUBLIC_ENV_PREFIX = "NEXT_PUBLIC_";
+
+/**
+ * Public variables that must be set in the current environment.
+ *
+ * Development falls back to localhost defaults, so no public variable is
+ * mandatory there. Staging and production must supply the app URL explicitly
+ * because the localhost fallback would point users at the wrong host.
+ */
+export function getRequiredPublicEnvKeys(
+  nodeEnv: EnvConfig["NODE_ENV"],
+): string[] {
+  switch (nodeEnv) {
+    case "production":
+      return ["NEXT_PUBLIC_APP_URL"];
+    case "staging":
+      return ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID"];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Returns the required public variables that are missing or blank.
+ */
+export function findMissingPublicEnvVars(
+  rawEnv: Record<string, string | undefined> = process.env,
+  requiredKeys: readonly string[] = [],
+): string[] {
+  return requiredKeys.filter((key) => {
+    const value = rawEnv[key];
+    return typeof value !== "string" || value.trim() === "";
+  });
+}
+
+/**
+ * Fails fast with one clear message per missing public variable.
+ * @throws Error listing every missing variable and how to set it
+ */
+export function validateRequiredPublicEnv(
+  requiredKeys: readonly string[],
+  rawEnv: Record<string, string | undefined> = process.env,
+): void {
+  if (requiredKeys.length === 0) return;
+
+  const missing = findMissingPublicEnvVars(rawEnv, requiredKeys);
+  if (missing.length === 0) return;
+
+  const lines = missing.map(
+    (key) => `  - ${key} is missing. Set ${key} in .env.local (see .env.example).`,
+  );
+
+  throw new Error(
+    `Missing required public environment variable(s):\n${lines.join("\n")}`,
+  );
+}
+
 /**
  * Validates the environment variables against the schema
+ * @param rawEnv - environment source, defaults to process.env
  * @returns Validated environment configuration
- * @throws Error if validation fails
+ * @throws Error if validation fails, with one clear line per bad variable
  */
-export function validateEnv(): EnvConfig {
-  const result = envSchema.safeParse(process.env);
+export function validateEnv(rawEnv: Record<string, string | undefined> = process.env): EnvConfig {
+  const result = envSchema.safeParse(rawEnv);
 
   if (!result.success) {
     const errors = result.error.issues
-      .map((err) => `${err.path.join(".")}: ${err.message}`)
+      .map((err) => {
+        const key = err.path.join(".");
+        const isPublic = key.startsWith(PUBLIC_ENV_PREFIX);
+        const rawValue = rawEnv[key];
+        const isMissing =
+          err.code === "invalid_type" &&
+          (rawValue === undefined || rawValue === "");
+        if (isMissing) {
+          return `  - ${key} is missing. Set ${key} in .env.local (see .env.example).`;
+        }
+        return `  - ${key}: ${err.message}${isPublic ? " (public env var)" : ""}`;
+      })
       .join("\n");
     throw new Error(`Environment validation failed:\n${errors}`);
   }
