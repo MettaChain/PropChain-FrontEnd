@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAxeAudit } from '@/hooks/useAxeAudit';
 import { WalletConnector } from '@/components/WalletConnector';
 import { AppHeader } from '@/components/layout/AppHeader';
+import Image from 'next/image';
 
 /**
  * Accessibility audit page — Issue #85
@@ -149,12 +150,12 @@ export default function AccessibilityPage() {
               ✅ Descriptive Alt Text
             </h2>
             <div className="flex gap-4 items-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=200"
                 alt="Luxury penthouse apartment with floor-to-ceiling windows overlooking a city skyline"
                 width={120}
                 height={80}
+                sizes="120px"
                 className="rounded-lg object-cover"
               />
               <p className="text-sm text-gray-600 dark:text-gray-300">

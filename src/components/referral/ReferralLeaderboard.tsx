@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useAccount } from 'wagmi';
 import { useLeaderboardCache, useReferralStore } from '@/store/referralStore';
 import { referralService } from '@/lib/referralService';
@@ -219,9 +220,12 @@ export default function ReferralLeaderboard({
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       {entry.profileImage && (
-                        <img
+                        <Image
                           src={entry.profileImage}
-                          alt={entry.displayName}
+                          alt={entry.displayName || 'Referrer profile image'}
+                          width={32}
+                          height={32}
+                          unoptimized
                           className="h-8 w-8 rounded-full"
                         />
                       )}
