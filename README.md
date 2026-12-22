@@ -11,7 +11,7 @@ Built with modern web technologies and Web3 integration, this frontend serves as
 ### Core Capabilities
 
 - **🏠 Property Discovery**: Browse and search tokenized real estate properties with advanced filtering
-- **💰 Wallet Integration**: Connect MetaMask, WalletConnect, and other Web3 wallets seamlessly
+- **💰 Wallet Integration**: Connect with MetaMask, Coinbase Wallet, or WalletConnect
 - **⚙️ Optimized Developer Diagnostics**: Memoized error test scenarios for faster interactive debugging and smoother rendering
 - **🎯 Route-Level Error Handling**: Full-page route fallback UI with retry and home navigation using `RouteErrorBoundary`
 - **🔗 Smart Contract Interaction**: Execute property purchases, transfers, and management through intuitive UI
@@ -21,7 +21,7 @@ Built with modern web technologies and Web3 integration, this frontend serves as
 
 ### Advanced Features
 
-- **🌐 Multi-Chain Support**: Switch between Ethereum, Polygon, and BSC networks
+- **🌐 Multi-Chain Support**: Switch between Ethereum, Polygon, and BNB Smart Chain (BSC) mainnets
 - **📈 Portfolio Dashboard**: Track your real estate NFT investments and performance
 - **🔍 Advanced Search**: Filter by location, price range, property type, and ROI metrics
 - **�️ Security First**: Hardware wallet support and transaction verification
@@ -46,7 +46,7 @@ Ensure you have the following installed:
 - **Node.js** v18+ (LTS recommended)
 - **npm** package manager (this repo pins `npm` via the `packageManager` field and only commits `package-lock.json` — CI runs `npm ci`)
 - **Git** version control
-- **Web3 Wallet** (MetaMask, Trust Wallet, etc.)
+- **Web3 Wallet** (MetaMask, Coinbase Wallet, or a WalletConnect-compatible wallet)
 
 ### Installation
 
@@ -100,35 +100,60 @@ npm run test:e2e       # Run end-to-end tests (Playwright)
 npm run test:cy:component # Run component tests (Cypress) — also runs in CI
 ```
 
-## 🌐 Network Configuration
+## 🌐 Network and Wallet Configuration
 
-### Supported Blockchains
+### Supported Networks
 
-- **Ethereum** (Mainnet, Sepolia Testnet)
-- **Polygon** (Mainnet, Mumbai Testnet)
-- **Binance Smart Chain** (Mainnet, Testnet)
-- **Local Development** (Hardhat Network)
+The app enables these EVM networks in `src/config/chains.ts` and `src/config/wagmi.ts`:
+
+| Network | Chain ID | RPC variable | Block explorer |
+| --- | ---: | --- | --- |
+| Ethereum Mainnet | 1 | `ETHEREUM_MAINNET_RPC_URL` | <https://etherscan.io> |
+| Polygon Mainnet | 137 | `POLYGON_MAINNET_RPC_URL` | <https://polygonscan.com> |
+| BNB Smart Chain (BSC) Mainnet | 56 | `BSC_MAINNET_RPC_URL` | <https://bscscan.com> |
+
+Public testnets (Sepolia, Mumbai/Amoy, or BSC Testnet) are not enabled. The wallet connection flow rejects any chain ID that is not in `CHAIN_CONFIG` and shows an unsupported-network error. The default chain is Ethereum Mainnet (chain ID 1).
+
+Optional local and preview chains:
+
+- **Foundry/Anvil (chain ID 31337)** is added when `LOCAL_RPC_URL` is set. Start the local node with `docker compose -f docker-compose.web3.yml up -d` and set `LOCAL_RPC_URL=http://localhost:8545`.
+- **Hardhat Preview Fork (chain ID 31338)** is added when `NEXT_PUBLIC_PREVIEW_FORK_URL` is set. PR preview environments use this chain.
+
+### Supported Wallets
+
+The wallet modal (`src/components/WalletModal.tsx`) offers three connectors:
+
+| Wallet | How it connects | Requirements |
+| --- | --- | --- |
+| MetaMask | Injected `window.ethereum` provider | MetaMask extension installed and enabled |
+| Coinbase Wallet | Injected `window.ethereum` provider | Coinbase Wallet extension installed and enabled |
+| WalletConnect | WalletConnect QR modal | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` set to a real project ID |
+
+The connector code is loaded only when the user selects a wallet. See [Wallet Compatibility Matrix](./docs/wallet-matrix.md) for the tested wallet matrix and [Wallet Connection Troubleshooting](./docs/wallet-connection-troubleshooting.md) for common fixes.
 
 ### Environment Configuration
 
+Set the RPC and WalletConnect variables in `.env.local` (copy `.env.example` first):
+
 ```env
-# API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3001
-NEXT_PUBLIC_WS_URL=ws://localhost:3001
+# RPC endpoints used by the app and server-side features
+ETHEREUM_MAINNET_RPC_URL=https://mainnet.infura.io/v3/YOUR_INFURA_PROJECT_ID
+POLYGON_MAINNET_RPC_URL=https://polygon-rpc.com
+BSC_MAINNET_RPC_URL=https://bsc-dataseed.binance.org
 
-# Blockchain
-NEXT_PUBLIC_BLOCKCHAIN_NETWORK=sepolia
-NEXT_PUBLIC_RPC_URL=https://sepolia.infura.io/v3/YOUR_PROJECT_ID
-NEXT_PUBLIC_CHAIN_ID=11155111
+# WalletConnect project ID from https://cloud.walletconnect.com
+NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=your-walletconnect-project-id
 
-# Features
-NEXT_PUBLIC_ENABLE_ANALYTICS=true
-NEXT_PUBLIC_ENABLE_TESTNET=true
+# Optional local Foundry/Anvil node (adds chain ID 31337)
+# LOCAL_RPC_URL=http://localhost:8545
 
-# Third-party Services
-NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=your_ga_id
-NEXT_PUBLIC_SENTRY_DSN=your_sentry_dsn
+# Optional RPC overrides used by the WalletConnect connector
+# NEXT_PUBLIC_ETHEREUM_RPC=https://eth.llamarpc.com
+# NEXT_PUBLIC_POLYGON_RPC=https://polygon-rpc.com
+# NEXT_PUBLIC_BSC_RPC=https://bsc-dataseed.bnbchain.org
 ```
+
+`NEXT_PUBLIC_*` values are included in browser bundles. Do not put secrets in them. After editing `.env.local`, run `npm run validate:env` and restart the dev server. For the complete variable reference, see [Frontend Documentation Improvements](./docs/FRONTEND_DOCUMENTATION_IMPROVEMENTS.md#2-environment-variables-1585).
 
 ## 📚 Documentation & Resources
 
