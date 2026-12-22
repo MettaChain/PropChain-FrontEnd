@@ -111,7 +111,7 @@
     "@chromatic-com/storybook": "^5.1.1",
     "@commitlint/cli": "^19.5.0",
     "@commitlint/config-conventional": "^19.5.0",
-    "@cypress/react": "^9.0.2",
+    "@cypress/react": "^10.0.2",
     "@playwright/test": "^1.48.0",
     "@size-limit/file": "^11.1.6",
     "@storybook/addon-a11y": "^10.3.3",
