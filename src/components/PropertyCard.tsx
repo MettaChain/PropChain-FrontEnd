@@ -29,17 +29,28 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
   viewMode = 'grid' 
 }) => {
   const isListView = viewMode === 'list';
-  const { addItem } = useCartStore();
-  const selectedIds = useCompareStore((state) => state.selectedIds);
+  // Narrow selectors keep unrelated cards from rerendering when cart, compare
+  // or favorite state changes elsewhere in the grid (#1628).
+  const addItem = useCartStore((state) => state.addItem);
   const toggleProperty = useCompareStore((state) => state.toggleProperty);
+  const isCompared = useCompareStore((state) =>
+    state.selectedIds.includes(property.id),
+  );
+  const compareLimitReached = useCompareStore(
+    (state) =>
+      state.selectedIds.length >= MAX_COMPARE &&
+      !state.selectedIds.includes(property.id),
+  );
+  const addFavorite = useFavoritesStore((state) => state.addFavorite);
+  const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
+  const isFavorited = useFavoritesStore((state) =>
+    state.isFavorite(property.id),
+  );
 
   // One source of truth (#1090). This used to write to two stores per toggle
   // while reading selection from one and the limit from the other, so the two
   // could disagree.
-  const isCompared = selectedIds.includes(property.id);
   const isSelectedForComparison = isCompared;
-  const compareLimitReached = selectedIds.length >= MAX_COMPARE && !isCompared;
-  const { addFavorite, removeFavorite, isFavorite } = useFavoritesStore();
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -53,7 +64,7 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
     toggleProperty(property);
   };
 
-  const handleCompareToggle = (e: React.MouseEvent<HTMLInputElement>) => {
+  const handleCompareToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();
     if (!compareLimitReached) {
       toggleProperty(property);
@@ -62,7 +73,7 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
 
   const handleToggleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isFavorite(property.id)) {
+    if (isFavorited) {
       removeFavorite(property.id);
     } else {
       addFavorite(property);
@@ -135,12 +146,12 @@ const PropertyCardInner: React.FC<PropertyCardProps> = ({
         <button
           onClick={handleToggleFavorite}
           className="absolute top-2 right-2 sm:top-3 sm:right-3 p-2 bg-white/90 hover:bg-white rounded-full shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-          aria-label={isFavorite(property.id) ? `Remove ${property.name} from favorites` : `Add ${property.name} to favorites`}
-          aria-pressed={isFavorite(property.id)}
+          aria-label={isFavorited ? `Remove ${property.name} from favorites` : `Add ${property.name} to favorites`}
+          aria-pressed={isFavorited}
         >
           <Heart
             className={`w-4 h-4 ${
-              isFavorite(property.id)
+              isFavorited
                 ? 'fill-red-500 text-red-500'
                 : 'text-gray-600 hover:text-red-500'
             }`}

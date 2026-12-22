@@ -1,3 +1,6 @@
+# Dependabot PRs must pass the review checklist in
+# .github/DEPENDENCY_UPDATE_REVIEW_CHECKLIST.md before merge.
+# (Issue #1632: standardize dependency update review and testing.)
 version: 2
 updates:
   - package-ecosystem: "npm"

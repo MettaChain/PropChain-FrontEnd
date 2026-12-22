@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
+import Image from 'next/image';
 import { ShieldCheck, Smartphone, Wallet, Clock3, Trash2, RefreshCcw, Info, Clipboard } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -337,10 +338,12 @@ export function TransactionSecuritySettings() {
                       Generating QR...
                     </div>
                   ) : qrCode ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={qrCode}
                       alt="Authenticator QR code"
+                      width={220}
+                      height={220}
+                      unoptimized
                       className="h-[220px] w-[220px]"
                     />
                   ) : (
