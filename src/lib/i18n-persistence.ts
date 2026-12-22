@@ -4,7 +4,7 @@
  * client-selected locale instead of always falling back to
  * Accept-Language detection. See issue #1042.
  */
-import type { Locale } from '@/lib/i18n-config';
+import { locales, type Locale } from '@/lib/i18n-config';
 
 const COOKIE_NAME = 'propchain_locale';
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
@@ -25,6 +25,11 @@ export function persistLocale(locale: Locale) {
  */
 export function readLocaleCookie(cookieHeader: string | null | undefined): Locale | null {
   if (!cookieHeader) return null;
-  const match = cookieHeader.match(new RegExp(`${COOKIE_NAME}=([^;]+)`));
-  return (match?.[1] as Locale) || null;
+  const value = cookieHeader
+    .split(';')
+    .map((cookie) => cookie.trim())
+    .find((cookie) => cookie.startsWith(`${COOKIE_NAME}=`))
+    ?.slice(COOKIE_NAME.length + 1);
+
+  return locales.find((locale) => locale === value) ?? null;
 }

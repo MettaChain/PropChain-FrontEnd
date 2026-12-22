@@ -66,30 +66,35 @@ export const MobileBottomNavigation: React.FC = () => {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
-      <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
-        <nav className="flex items-center justify-around h-16 px-2">
+    <div className="fixed inset-x-0 bottom-0 z-50 md:hidden">
+      <div className="border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-gray-700 dark:bg-gray-800">
+        <nav
+          aria-label="Primary mobile navigation"
+          className="flex min-h-16 items-center justify-around px-2"
+        >
           {navItems.map((item) => {
-            const isActive = pathname === item.href || 
-                           (item.id === 'portfolio' && pathname.startsWith('/dashboard'));
-            
+            const isActive =
+              pathname === item.href ||
+              (item.id === 'portfolio' && pathname.startsWith('/dashboard'));
+
             return (
               <Link
                 key={item.id}
                 href={item.href}
                 data-tour={item.id === 'portfolio' ? 'portfolio-link' : undefined}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center justify-center py-2 px-3 rounded-lg transition-all duration-200 min-w-0 flex-1',
+                  'flex min-h-11 min-w-11 flex-1 touch-manipulation flex-col items-center justify-center rounded-lg px-3 py-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600',
                   isActive
                     ? 'text-blue-600 dark:text-blue-400'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                 )}
               >
-                <item.icon 
+                <item.icon
                   className={cn(
                     'w-5 h-5 mb-1 transition-transform duration-200',
-                    isActive && 'scale-110'
-                  )} 
+                    isActive && 'scale-110',
+                  )}
                 />
                 <span className="text-xs font-medium truncate">
                   {item.name}
