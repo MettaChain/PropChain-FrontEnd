@@ -431,11 +431,7 @@ To maximize code reliability and streamline PR review cycles, this project uses 
 
 If you must explicitly push an intermediate draft up to a private backup branch without running validations, you can bypass Husky checks by appending the `--no-verify` flag:
 
-```bash
-git push origin feature/my-branch --no-verify
-```
 
-Alternatively, the pre-push hook itself honors a `SKIP_PREPUSH=1` env var:
 
 ```bash
 SKIP_PREPUSH=1 git push origin feature/my-branch
