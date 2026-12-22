@@ -49,6 +49,22 @@ The panel is a `role="search"` landmark labelled "Property filters".
 
 Each group (Property type, Blockchain, Bedrooms, Bathrooms, Status) is a `role="group"` labelled by its heading and uses a roving `tabindex`. Tabbing back into a group returns to the option that was focused last.
 
+## Small screens and touch
+
+The filter cards use compact mobile padding and remain a single column until the
+large breakpoint. Range fields also stack below the small breakpoint. Text and
+number inputs, checkbox option rows, and the clear button have a minimum 44px
+touch height. The fixed mobile navigation observes the device safe-area inset;
+its links have the same minimum touch height and expose the current page.
+
+For manual verification, use a 320px-wide viewport and a 375px-wide viewport:
+confirm the filter cards do not scroll horizontally, all controls remain
+visible and operable, and the bottom navigation does not overlap the safe-area
+region. Check the mobile navigation and filter controls with touch emulation as
+well as keyboard focus. Automated touch-target assertions live in
+`src/components/forms/__tests__/SearchFilterForm.test.tsx` and
+`src/components/__tests__/MobileBottomNavigation.test.tsx`.
+
 ## Re-render model
 
 - **Form body**: scalar text and number inputs are isolated in memoized field components, so typing does not re-render the whole panel.

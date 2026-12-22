@@ -333,45 +333,51 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
           <div className="space-y-3" role="list" aria-labelledby="wallet-modal-title">
             {wallets.map((wallet) => {
               const isInstalled = installedWallets.has(wallet.id);
+              // Wallets without an install URL (WalletConnect) do not need a
+              // browser extension, so they stay connectable when none is found.
+              const isConnectable = isInstalled || !wallet.installUrl;
               
-              if (isInstalled) {
+              if (isConnectable) {
                 return (
-                  <button
-                    key={wallet.id}
-                    type="button"
-                    role="listitem"
-                    onClick={() => connectWallet(wallet.id)}
-                    disabled={isConnecting || isLoadingConnector}
-                    aria-label={`Connect with ${wallet.name}. ${wallet.description}`}
-                    aria-describedby="wallet-modal-description"
-                    className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <div className={`w-12 h-12 ${wallet.color} rounded-lg flex items-center justify-center text-white`} aria-hidden="true">
-                      {wallet.icon}
-                    </div>
-                    <div className="flex-1 text-left">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-gray-900 dark:text-white">
-                          {wallet.name}
-                        </span>
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
-                          <CheckCircle2 className="w-3 h-3 mr-1" aria-hidden="true" />
-                          Installed
-                        </span>
+                  <div key={wallet.id} role="listitem">
+                    <button
+                      type="button"
+                      onClick={() => connectWallet(wallet.id)}
+                      disabled={isConnecting || isLoadingConnector}
+                      aria-label={`Connect with ${wallet.name}. ${wallet.description}`}
+                      aria-describedby="wallet-modal-description"
+                      className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <div className={`w-12 h-12 ${wallet.color} rounded-lg flex items-center justify-center text-white`} aria-hidden="true">
+                        {wallet.icon}
                       </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        {wallet.description}
+                      <div className="flex-1 text-left">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-gray-900 dark:text-white">
+                            {wallet.name}
+                          </span>
+                          {isInstalled && (
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                              <CheckCircle2 className="w-3 h-3 mr-1" aria-hidden="true" />
+                              Installed
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          {wallet.description}
+                        </div>
                       </div>
-                    </div>
-                    {(isConnecting || isLoadingConnector) && (
-                      <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-                    )}
-                  </button>
+                      {(isConnecting || isLoadingConnector) && (
+                        <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                      )}
+                    </button>
+                  </div>
                 );
               } else {
                 return (
                   <div
                     key={wallet.id}
+                    role="listitem"
                     className="w-full flex items-center gap-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg"
                   >
                     <div className={`w-12 h-12 ${wallet.color} rounded-lg flex items-center justify-center text-white opacity-60`} title={wallet.name} aria-label={`${wallet.name} wallet - not installed`}>

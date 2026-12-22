@@ -45,7 +45,13 @@ const mockProperty: Property = {
 };
 
 // Selector-aware mock so PropertyCard's zustand-style calls work in tests.
-jest.mock('@/store/cartStore', () => ({ useCartStore: () => ({ addItem: jest.fn() }) }));
+jest.mock('@/store/cartStore', () => {
+  const stub = { addItem: jest.fn() };
+  return {
+    useCartStore: (selector?: (state: typeof stub) => unknown) =>
+      typeof selector === 'function' ? selector(stub) : stub,
+  };
+});
 jest.mock('@/store/compareStore', () => {
   const stub = {
     selectedIds: [] as string[],
@@ -56,13 +62,17 @@ jest.mock('@/store/compareStore', () => {
     typeof selector === 'function' ? selector(stub) : stub;
   return { useCompareStore, MAX_COMPARE: 3 };
 });
-jest.mock('@/store/favoritesStore', () => ({
-  useFavoritesStore: () => ({
+jest.mock('@/store/favoritesStore', () => {
+  const stub = {
     addFavorite: jest.fn(),
     removeFavorite: jest.fn(),
     isFavorite: () => false,
-  }),
-}));
+  };
+  return {
+    useFavoritesStore: (selector?: (state: typeof stub) => unknown) =>
+      typeof selector === 'function' ? selector(stub) : stub,
+  };
+});
 
 describe('PropertyCard badge palette contrast (#489)', () => {
   it('Featured badge uses a WCAG AA-compliant yellow background with white text', () => {

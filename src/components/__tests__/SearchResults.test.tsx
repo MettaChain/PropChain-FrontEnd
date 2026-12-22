@@ -367,7 +367,7 @@ describe('<SearchResults />', () => {
       );
 
       expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-      expect(screen.getByText('No properties found')).toBeInTheDocument();
+      expect(screen.getByText('No properties match your search')).toBeInTheDocument();
     });
 
     it('renders the error message when error is set', () => {

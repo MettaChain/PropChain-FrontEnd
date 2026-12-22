@@ -189,12 +189,13 @@ const CheckboxGroupField = memo(function CheckboxGroupField({
               {options.map((option, index) => (
                 <label
                   key={option.value}
-                  className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+                  className="inline-flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm text-gray-700 dark:text-gray-300"
                 >
                   <Checkbox
                     ref={(node) => {
                       itemRefs.current[index] = node
                     }}
+                    className="h-5 w-5"
                     value={String(option.value)}
                     tabIndex={index === activeIndex ? 0 : -1}
                     checked={selected.includes(option.value)}
@@ -248,6 +249,7 @@ const TextFilterField = memo(function TextFilterField({
               {...field}
               value={field.value ?? ""}
               placeholder={placeholder}
+              className="min-h-11"
               onKeyDown={onKeyDown}
             />
           </FormControl>
@@ -292,6 +294,7 @@ const NumberFilterField = memo(function NumberFilterField({
               min={min}
               max={max}
               step={step}
+              className="min-h-11"
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
@@ -414,7 +417,7 @@ const SearchFilterFormInner = memo(function SearchFilterFormInner({
       <FilterAutoApply onApply={handleApply} />
       <div role="search" aria-label={t("filters.panelLabel")} className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+          <div className="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{t("filters.searchProperties")}</h2>
             <TextFilterField
               name="query"
@@ -460,14 +463,20 @@ const SearchFilterFormInner = memo(function SearchFilterFormInner({
                 {t("filters.noFiltersApplied")}
               </p>
             )}
-            <Button type="button" variant="outline" onClick={handleClear} disabled={!hasActiveFilters}>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 touch-manipulation"
+              onClick={handleClear}
+              disabled={!hasActiveFilters}
+            >
               {t("filters.clearFilters")}
             </Button>
           </div>
         </div>
 
         <div className="space-y-6">
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+          <div className="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900 sm:p-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">{t("filters.filterSettings")}</h2>
 
             <CheckboxGroupField name="propertyTypes" label={t("filters.propertyType")} options={propertyTypeOptions} />

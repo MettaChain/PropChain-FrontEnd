@@ -4,8 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, X, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Menu, ChevronDown, ChevronRight } from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -31,23 +36,26 @@ export function MobileNavigation({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         {trigger || (
-          <Button variant="ghost" size="icon" className="md:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="min-h-11 min-w-11 touch-manipulation md:hidden"
+          >
             <Menu className="h-5 w-5" />
             <span className="sr-only">Open menu</span>
           </Button>
         )}
       </SheetTrigger>
-      <SheetContent side="left" className={cn("w-72 p-0", className)}>
+      <SheetContent
+        side="left"
+        className={cn(
+          "w-72 p-0 [&>button]:min-h-11 [&>button]:min-w-11",
+          className,
+        )}
+      >
         <div className="flex items-center justify-between p-4 border-b">
-          <span className="font-semibold text-lg">Menu</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setOpen(false)}
-          >
-            <X className="h-5 w-5" />
-            <span className="sr-only">Close menu</span>
-          </Button>
+          <SheetTitle className="font-semibold text-lg">Menu</SheetTitle>
         </div>
         <nav className="p-4">
           <MobileNavItems items={items} onItemClick={() => setOpen(false)} />
@@ -96,8 +104,10 @@ function MobileNavItem({
     return (
       <li>
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+          className="flex min-h-11 w-full touch-manipulation items-center justify-between rounded-md px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
         >
           <span className="flex items-center gap-2">
             {item.icon}
@@ -125,7 +135,7 @@ function MobileNavItem({
       <Link
         href={item.href || "#"}
         onClick={onItemClick}
-        className="flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+        className="flex min-h-11 touch-manipulation items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
       >
         {item.icon}
         {item.label}
