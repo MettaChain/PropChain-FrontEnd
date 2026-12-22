@@ -146,7 +146,7 @@
     "jest-axe": "^10.0.0",
     "jest-environment-jsdom": "^29.7.0",
     "msw": "^2.13.6",
-    "playwright": "^1.58.2",
+    "playwright": "^1.66.1",
     "plop": "^4.0.0",
     "postcss": "^8.5.3",
     "size-limit": "^11.1.6",
