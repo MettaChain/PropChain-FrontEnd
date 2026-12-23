@@ -1,70 +1,97 @@
+
 "use client";
 
+import dynamic from "next/dynamic";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
+
+import "@/lib/i18n";
+
 import { config } from "@/config/wagmi";
-import { ChainAwareProvider } from "@/providers/ChainAwareProvider";
-import { QueryProvider } from "@/providers/QueryProvider";
+
+import { DomainWarningBanner } from "@/components/DomainWarningBanner";
+import { GlobalThemeToggle } from "@/components/GlobalThemeToggle";
+import { LoadingProgressBar } from "@/components/LoadingProgressBar";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { PerformanceMonitor } from "@/components/PerformanceMonitor";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
-import { OfflineIndicator } from "@/components/OfflineIndicator";
-import { LoadingProgressBar } from "@/components/LoadingProgressBar";
-import "@/lib/i18n";
-import dynamic from "next/dynamic";
+import { ThemeProvider } from "@/components/ThemeProvider";
+
+import { ChainAwareProvider } from "@/providers/ChainAwareProvider";
+import { QueryProvider } from "@/providers/QueryProvider";
 
 import { useOnboardingStore } from "@/store/onboardingStore";
-import { DomainWarningBanner } from "@/components/DomainWarningBanner";
-import { useEffect } from "react";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { GlobalThemeToggle } from "@/components/GlobalThemeToggle";
+
 import HydrationProvider from "./HydrationProvider";
 
 interface ClientProvidersProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
+const ONBOARDING_DELAY = 2000;
+
+// Dynamically loaded components (client-side only)
 const TransactionMonitor = dynamic(
   () =>
-    import("@/components/TransactionMonitor").then((m) => m.TransactionMonitor),
+    import("@/components/TransactionMonitor").then(
+      (module) => module.TransactionMonitor,
+    ),
   { ssr: false },
 );
+
 const NotificationSystem = dynamic(
   () =>
-    import("@/components/NotificationSystem").then((m) => m.NotificationSystem),
+    import("@/components/NotificationSystem").then(
+      (module) => module.NotificationSystem,
+    ),
   { ssr: false },
 );
+
 const Toaster = dynamic(
-  () => import("@/components/ui/sonner").then((m) => m.Toaster),
+  () => import("@/components/ui/sonner").then((module) => module.Toaster),
   { ssr: false },
 );
+
 const FloatingComparisonBar = dynamic(
   () =>
     import("@/components/FloatingComparisonBar").then(
-      (m) => m.FloatingComparisonBar,
+      (module) => module.FloatingComparisonBar,
     ),
   { ssr: false },
 );
+
 const MobileBottomNavigation = dynamic(
   () =>
     import("@/components/MobileBottomNavigation").then(
-      (m) => m.MobileBottomNavigation,
+      (module) => module.MobileBottomNavigation,
     ),
   { ssr: false },
 );
+
 const OnboardingTour = dynamic(
-  () => import("@/components/OnboardingTour").then((m) => m.OnboardingTour),
+  () =>
+    import("@/components/OnboardingTour").then(
+      (module) => module.OnboardingTour,
+    ),
   { ssr: false },
 );
 
 export function ClientProviders({ children }: ClientProvidersProps) {
-  const { startOnboarding, hasCompletedOnboarding } = useOnboardingStore();
+  const startOnboarding = useOnboardingStore(
+    (state) => state.startOnboarding,
+  );
+
+  const hasCompletedOnboarding = useOnboardingStore(
+    (state) => state.hasCompletedOnboarding,
+  );
 
   useEffect(() => {
-    // Automatically start onboarding for new users after a short delay
     const timer = setTimeout(() => {
       if (!hasCompletedOnboarding) {
         startOnboarding();
       }
-    }, 2000);
+    }, ONBOARDING_DELAY);
 
     return () => clearTimeout(timer);
   }, [hasCompletedOnboarding, startOnboarding]);
@@ -74,20 +101,25 @@ export function ClientProviders({ children }: ClientProvidersProps) {
       <WagmiProvider config={config}>
         <QueryProvider>
           <ChainAwareProvider>
-            {/* aria-live region: announces loading, offline, and notification changes to screen readers */}
+            {/* Accessibility: announces application status changes */}
             <div
+              id="app-status-announcer"
               aria-live="polite"
               aria-atomic="false"
               className="sr-only"
-              id="app-status-announcer"
             />
+
+            {/* Application status and monitoring */}
             <LoadingProgressBar />
             <PerformanceMonitor />
             <ServiceWorkerRegistration />
-            {/* role="status" on OfflineIndicator is handled within the component; wrapper ensures it is in the a11y tree */}
             <OfflineIndicator />
             <DomainWarningBanner />
+
+            {/* Application content */}
             {children}
+
+            {/* Global application components */}
             <GlobalThemeToggle />
             <TransactionMonitor />
             <NotificationSystem />
