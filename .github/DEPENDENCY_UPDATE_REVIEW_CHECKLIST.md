@@ -33,6 +33,16 @@ Run these locally or confirm they passed in CI:
 - [ ] If a security advisory triggered the update, confirm the vulnerable
       version is removed from the lockfile.
 
+## Scheduled audit triage
+
+The `Dependency security audit` workflow runs every Monday and can also be
+started manually. When it fails, download the `npm-audit-report` artifact and
+review each finding's severity, affected package path, and available fix.
+Create or update an issue to track findings that need a code or dependency
+change, prioritize critical/high findings, and link the issue in the workflow
+run or pull request. Close the issue only after the lockfile no longer contains
+the vulnerable version and the audit passes.
+
 ## Merge policy
 
 - Grouped patch/minor updates: squash merge after CI is green.
